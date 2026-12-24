@@ -98,7 +98,7 @@ data class SmartIslandSettings(
     val showSuggestedReplies: Boolean = false,
     val showCopyCodeChip: Boolean = true,
     val enableShadow: Boolean = true,
-    val expandedBlurEnabled: Boolean = true,
+    val expandedBlurEnabled: Boolean = false,
     val expandedBlurRadius: Float = 24f,
     val mediaBlurEnabled: Boolean = false,
     val mediaBlurRadius: Float = 24f,
@@ -546,9 +546,9 @@ data class SmartIslandSettings(
         const val MIN_CONTENT_PILL_PERCENT = 100f
         const val MAX_CONTENT_PILL_PERCENT = 250f
         const val DEFAULT_CONTENT_PILL_PERCENT = 110f
-        const val MIN_WIDTH = 76f
-        const val MAX_WIDTH = 180f
-        const val MIN_HEIGHT = 24f
+        const val MIN_WIDTH = 52f
+        const val MAX_WIDTH = 240f
+        const val MIN_HEIGHT = 20f
         const val MAX_HEIGHT = 60f
         const val MIN_CUTOUT_WIDTH = 12f
         const val MAX_CUTOUT_WIDTH = 120f
