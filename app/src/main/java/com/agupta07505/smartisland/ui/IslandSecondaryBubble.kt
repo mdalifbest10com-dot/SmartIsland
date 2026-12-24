@@ -13,6 +13,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
@@ -31,15 +33,22 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.zIndex
+import com.agupta07505.smartisland.data.SmartIslandCommand
 import com.agupta07505.smartisland.data.SmartIslandSettings
+import com.agupta07505.smartisland.di.SmartIslandRepositories
 import com.agupta07505.smartisland.model.BubbleIntoCutout
 import com.agupta07505.smartisland.model.BubbleOrigin
 import com.agupta07505.smartisland.model.CameraSide
@@ -48,6 +57,7 @@ import com.agupta07505.smartisland.model.MergeStyle
 import com.agupta07505.smartisland.model.PulseBubble
 import com.agupta07505.smartisland.model.SwapTouchGuard
 import com.agupta07505.smartisland.model.nextSameAppIndex
+import kotlin.math.abs
 
 private const val BUBBLE_ORIGIN_MERGE_MAX = 0.05f
 
@@ -262,6 +272,11 @@ internal fun SecondaryBubble(
         val downTap = remember { SwapTouchGuard() }
         val sideCamera = layout.cameraSide != CameraSide.Centre && layout.sideZone != null
         val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val context = LocalContext.current
+        val haptics = LocalHapticFeedback.current
+        val swipeThresholdPx = with(LocalDensity.current) { 26.dp.toPx() }
+        val bubbleNotification = secondary.cards.secondaryNotification
+        val bubbleIndex = secondary.cards.secondaryIndex
         // The outline is built where it is drawn (graphicsLayer blocks below)
         val bubbleShape: () -> Shape = {
             val merging = bubbleMerge && !wiring.view.expanded
@@ -320,6 +335,42 @@ internal fun SecondaryBubble(
                     if (!ui.tapSwapActive) cutoutBounds[0] = coords.boundsInWindow()
                 }
                 .background(layout.pillBackgroundColor.copy(alpha = settings.opacity))
+                // HyperOS 3 bubble swipe: swipe inward toward main pill to swap, outward to dismiss
+                .pointerInput(bubbleNotification.key, bubbleIndex, wiring.view.expanded, swipeThresholdPx) {
+                    if (wiring.view.expanded || secondary.cards.sameAppCompanion) return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var totalDx = 0f
+                        var totalDy = 0f
+                        var fired = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            totalDx += change.position.x - change.previousPosition.x
+                            totalDy += change.position.y - change.previousPosition.y
+                            if (!fired && abs(totalDx) > swipeThresholdPx && abs(totalDx) > abs(totalDy) * 1.2f) {
+                                fired = true
+                                change.consume()
+                                ui.userTouched()
+                                val towardPill = if (layout.animatedXOffset >= secondary.offsets.state.value) 1f else -1f
+                                if (totalDx * towardPill > 0f) {
+                                    // Swiped inward toward the main pill: smoothly swap into main pill
+                                    if (bubbleIndex >= 0) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onPageSelected(bubbleIndex)
+                                    }
+                                } else {
+                                    // Swiped outward away from main pill: dismiss this bubble's notification
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val repo = SmartIslandRepositories.notificationRepository(context)
+                                    repo.removeNotification(bubbleNotification.key)
+                                    repo.sendCommand(SmartIslandCommand.CancelNotification(bubbleNotification.key))
+                                }
+                            }
+                        }
+                    }
+                }
                 .cutoutTapOnDown(
                     guard = downTap,
                     enabled = {

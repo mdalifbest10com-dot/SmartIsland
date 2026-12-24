@@ -27,7 +27,13 @@ internal fun routeIslandTap(
             CutoutTapIntent.targetExpanded(intent)?.let { wiring.actions.expand.setExpanded(it) }
         TapIntent.PutAway -> wiring.actions.idle.dotTap()
         TapIntent.SwapFlip -> tapDuringSwap(ui, scope, ShellSwap.Intent.Flip, true)
-        TapIntent.SelectCutout, TapIntent.OpenApp, TapIntent.None -> Unit
+        TapIntent.SelectCutout, TapIntent.OpenApp -> Unit
+        TapIntent.None -> {
+            // Single tap on idle camera cutout opens quick options launcher without holding
+            if (!wiring.view.expanded && wiring.view.notifications.isEmpty()) {
+                wiring.actions.system.openAppsLauncher()
+            }
+        }
     }
     return intent
 }

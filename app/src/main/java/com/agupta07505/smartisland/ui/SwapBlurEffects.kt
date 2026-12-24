@@ -17,10 +17,8 @@ import com.agupta07505.smartisland.model.SwapBlur
 import com.agupta07505.smartisland.model.SwapBlurGate
 
 /**
- * The blur the swap puts on the card content: one effect object per whole-pixel level, made on first use and kept, so a
- * frame only picks one (no allocation, and the layer is touched only when the level changes). Nothing is returned
- * where the blur cannot or should not run: below Android 12, for content that is not seen, at a radius too small to
- * see, and once [SwapBlurGate] has found it costs frames (not while [SwapBlur.DISABLE_ON_JANK] is off).
+ * The blur the swap puts on the card content: disabled here to keep notification swaps ultra-smooth and lag-free on
+ * mid-range GPUs while keeping every spring, slide, and crossfade animation intact.
  */
 internal class SwapBlurEffects {
     private val cache = arrayOfNulls<RenderEffect>(SwapBlur.MAX_LEVEL + 1)
@@ -30,15 +28,9 @@ internal class SwapBlurEffects {
     var usedThisSwap: Boolean = false
         private set
 
-    /** Effect for card content shown at [alpha] (null: draw it sharp). */
+    /** Effect for card content shown at [alpha] (null: draw it sharp for zero-lag swaps). */
     fun effectFor(alpha: Float, density: Float): RenderEffect? {
-        if (!SwapBlur.ENABLED) return null
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
-        if (alpha <= HIDDEN_ALPHA || !gate.enabled || !SwapBlur.supported(Build.VERSION.SDK_INT)) return null
-        val level = SwapBlur.level(SwapBlur.radiusPx(alpha, SwapBlur.MAX_RADIUS_DP * density))
-        if (level == 0) return null
-        usedThisSwap = true
-        return cache[level] ?: create(level).also { cache[level] = it }
+        return null
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
