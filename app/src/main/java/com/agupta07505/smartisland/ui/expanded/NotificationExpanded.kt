@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
@@ -275,12 +276,34 @@ fun NotificationExpanded(
 
             if (previewShown) PreviewPicture(mediaList.last())
 
-            Text(
-                text = notification?.let { formatNotificationTime(it.timeMillis) } ?: "",
-                color = LocalIslandPalette.current.textTertiary,
-                fontSize = 11.sp,
-                modifier = Modifier.padding(start = 8.dp)
-            )
+            if (!frozen && notification != null) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(start = 8.dp)
+                ) {
+                    DismissCardButton(
+                        onClick = {
+                            val repo = SmartIslandRepositories.notificationRepository(context)
+                            repo.removeNotification(notification.key)
+                            repo.sendCommand(SmartIslandCommand.CancelNotification(notification.key))
+                            onCollapse()
+                        }
+                    )
+                    Text(
+                        text = formatNotificationTime(notification.timeMillis),
+                        color = LocalIslandPalette.current.textTertiary,
+                        fontSize = 11.sp
+                    )
+                }
+            } else {
+                Text(
+                    text = notification?.let { formatNotificationTime(it.timeMillis) } ?: "",
+                    color = LocalIslandPalette.current.textTertiary,
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
         }
 
         if (isReplying && notification != null) {
@@ -421,104 +444,4 @@ private fun RowScope.NotificationTextColumn(
     ) {
         Text(
             text = title,
-            color = LocalIslandPalette.current.text,
-            maxLines = if (textExpanded) Int.MAX_VALUE else 1,
-            overflow = TextOverflow.Ellipsis,
-            fontSize = 17.sp,
-            lineHeight = 20.sp,
-            fontWeight = FontWeight.SemiBold,
-            onTextLayout = { if (!textExpanded) onTitleCutOffChange(it.hasVisualOverflow) }
-        )
-        if (bodyText.isNotBlank()) Text(
-            text = bodyText,
-            color = LocalIslandPalette.current.textSecondary,
-            minLines = if (previewShown) 1 else 2,
-            maxLines = if (textExpanded) Int.MAX_VALUE else if (previewShown) 3 else 2,
-            overflow = if (textExpanded) TextOverflow.Clip else TextOverflow.Ellipsis,
-            fontSize = 13.sp,
-            lineHeight = 16.sp,
-            onTextLayout = { if (!textExpanded) onTextCutOffChange(it.hasVisualOverflow) }
-        )
-    }
-    }
-}
-
-@Composable
-private fun RowScope.NotificationActionButtons(
-    notification: IslandNotification?,
-    showActions: Boolean,
-    hiddenAction: IslandNotificationAction?,
-    onReply: () -> Unit,
-    onCollapse: () -> Unit
-) {
-    val context = LocalContext.current
-    val swapActionsAlpha = LocalSwapActionsAlpha.current
-    val shownActions = notification?.actionIntents.orEmpty().filter { it !== hiddenAction }
-    if (showActions && notification != null && shownActions.isNotEmpty()) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .weight(1f)
-                .graphicsLayer { alpha = swapActionsAlpha?.invoke() ?: 1f }
-        ) {
-            shownActions.forEach { action ->
-                // Only an action that takes text opens the reply box, a plain "Reply" button opens the app like any other
-                val isReplyAction = action.opensReplyBox()
-                Box(
-                    modifier = Modifier
-                        .height(ACTION_BUTTON_HEIGHT)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(LocalIslandPalette.current.chipFill)
-                        .bounceClick {
-                            if (isReplyAction) {
-                                onReply()
-                            } else {
-                                // A button with no intent, or one the app no longer accepts, did nothing: the card stays
-                                val done = triggerAction(
-                                    context, notification.packageName, action.pendingIntent, action.title,
-                                    notification.contentIntent
-                                )
-                                if (done) {
-                                    val repo = SmartIslandRepositories.notificationRepository(context)
-                                    repo.removeNotification(notification.key)
-                                    repo.sendCommand(SmartIslandCommand.CancelNotification(notification.key))
-                                    onCollapse()
-                                }
-                            }
-                        }
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = action.title,
-                        color = Color(0xFF1F2937),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-        }
-    } else {
-        Spacer(modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun ExpandTextButton(expanded: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(24.dp)
-            .clip(CircleShape)
-            .background(LocalIslandPalette.current.pick(Color(0xFF222222), Color(0xFFD9D8DB)))
-            .bounceClick(onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-            contentDescription = if (expanded) "Show less" else "Show more",
-            tint = LocalIslandPalette.current.text,
-            modifier = Modifier.size(16.dp)
-        )
-    }
-}
+            color = Lo
