@@ -409,4 +409,310 @@ fun IslandOverlayView(
         screenCenter = screenCenter,
         landscapeDot = landscapeDot,
         widgetPill = widgetPill,
-        userInteractionTimes
+        userInteractionTimestamp = ui.userInteractionTimestamp,
+        switchScaleAnim = switchScaleAnim,
+        forceMerge = idleClosing,
+        holdMerge = pillExit.leavingNow,
+        forcedMergeMs = if (idleClosing) idleClosePlan(animSpeedNow, edgeLayoutOn && edgeCamera != null).step1Ms else 0,
+        tapSwapRunning = ui.tapSwapActive,
+        onFlightChange = ui::setBubbleFlight,
+        bubbleOpen = ui.openedFromBubble,
+        pulsingId = bubblePulsingId,
+        pulseBusy = layout.peakFade != null && collapsedPulse.busy,
+        swell = bubbleSwell.scale
+    )
+    BubbleSwellEffect(bubbleSwell, swellPulsingId, secondary.cards.secondaryNotification?.key, animSpeedNow, collapsedPulse.morphedFromId)
+    AnimScaleProbeEffect()
+    MergeTouchHapticEffect(layout, secondary, wiring)
+    SecondaryApartEffect(secondary, ui, wiring, onSecondaryApartChange)
+
+    // Hiding sinks the island into the camera (model/HideSink.kt): auto-hide, hide when idle, the edge pill's hold, and
+    // a fullscreen app all move 1 presence value, 1 shown to 0 hidden. Landscape classic keeps its fade
+    val fullscreenPresence = animateFloatAsState(
+        targetValue = if (fullscreenHidden) 0f else 1f,
+        animationSpec = spring(
+            dampingRatio = PILL_SPRING_DAMPING,
+            stiffness = animSpeedNow.stiffness(PILL_SPRING_STIFFNESS)
+        ),
+        label = "fullscreenPresence"
+    )
+    val sinkHole = rememberCameraCutoutArea(settings, isLandscape, withNotchHole = true, assumeCentre = true)
+    val sinkPivot = remember(
+        layout.sinks, edgeStyle, edgeCamera, edgeCutRect, sinkHole, settings.width, settings.height,
+        settings.yOffset, settings.enableNotchMode, isLandscape, layout.collapsedMainOffset
+    ) {
+        when {
+            edgeStyle && edgeCamera != null && edgeCutRect != null -> HideSink.edgePivot(edgeCamera, edgeCutRect)
+            layout.sinks -> HideSink.portraitPivot(
+                sinkHole, settings.enableNotchMode, isLandscape, settings.yOffset,
+                settings.width, settings.height, layout.collapsedMainOffset.value
+            )
+            else -> null
+        }
+    }
+    val hidePresence: () -> Float = {
+        val hiding = if (layoutState.value.sinks) {
+            minOf(layoutState.value.hidingAlpha, if (edgeStyle) edgeFade.value else 1f)
+        } else 1f
+        minOf(hiding, fullscreenPresence.value)
+    }
+    Box(
+        modifier = modifier
+            // Edge layout keeps the lens clear for the shell too (only while the edge layout is on)
+            .edgeLensClear(if (edgeStyle && (edgeLayoutOn || edgeAlive)) edgeCamera else null)
+            .hideSink(sinkPivot, hidePresence)
+            // Typing in the app below should leave an auto-opened card alone.
+            .islandOutsideTap(expanded && !autoExpanded, wiring, isInputActive, autoCollapsePinned, onReplyStateChanged)
+            .widgetIslandOutsideTap(widgetIslandOpen && !expanded) { ui.onWidgetGlyphTap?.invoke() },
+        contentAlignment = Alignment.TopStart
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize().islandTopInset { layout.topShift.coerceAtLeast(0.dp).roundToPx() }
+                // Edge layout with a translucent pill
+                .edgePillCutout(edgeCutOn, edgeCutRect, edgeCutShape),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            // The classic pill's reveal target; the edge pill hides and reveals itself
+            if (!edgeLayoutOn) HiddenPillTouchTarget(settings, layout, wiring, ui)
+
+            val notchMode = settings.enableNotchMode
+            val shellEdge = rememberShellEdge(
+                notchMode, layout, wiring, ui, edgeCamera, edgeLayoutOn, edgeShellSurface, edgePresence, edgeDensity
+            )
+            val topRoundness = shellEdge.topRoundness
+            val edgeCentreDp = shellEdge.centreDp
+            val edgeShellSide = shellEdge.side
+            val edgeShellMotion = shellEdge.motion
+
+            if (!edgeLayoutOn) CornerPill(settings, layout, secondary, wiring, ui, runner, scope, context)
+
+            // landscape: the collapsed cutout lives in the top corner nearest the camera
+            val cornerLockY: () -> Dp =
+                { if (isLandscape && !settings.enableNotchMode) layout.collapsedTopShift - layout.topShift else 0.dp }
+
+            if (!edgeLayoutOn) MergeBubbleBackdrop(settings, layout, secondary, pillExit, switchScaleAnim, cornerLockY,
+                wiring, ui, screenWidth.value)
+
+            val palette = LocalIslandPalette.current
+            val shellOpacity = rememberShellOpacity(
+                expanded, activeMode, settings, layoutSettings, layout, pillExit, landscapeDot, animSpeedNow
+            )
+            val mediaShell = shellOpacity.mediaShell
+            val mediaShellOpacity = shellOpacity.opacity
+
+            // landscape, the last card went while the island was open
+            val closingOntoIdle: () -> Boolean = {
+                isLandscape && !settings.enableNotchMode && !edgeStyle && landscapeDot != null
+                    && notifications.isEmpty() && !widgetPill && !appsLauncherOpen &&
+                    pillExit.phase == PillPhase.None &&
+                    !pillExit.shellSettled()
+            }
+
+            val cutoutArea = rememberCameraCutoutArea(settings, isLandscape, withNotchHole = true)
+            val centreOverlapsCutout = centreBandOverlapsCutout(
+                bandCentreXDp = layout.collapsedMainOffset.value + layout.cameraBand.shiftDp,
+                bandWidthDp = layout.cameraBand.widthDp,
+                bandTopDp = if (settings.enableNotchMode) 0f else settings.yOffset,
+                bandHeightDp = settings.height,
+                cutoutCentreXDp = cutoutArea?.centreXDp,
+                cutoutWidthDp = cutoutArea?.widthDp ?: 0f,
+                cutoutTopDp = cutoutArea?.topDp ?: 0f,
+                cutoutHeightDp = cutoutArea?.heightDp ?: 0f
+            )
+
+            val pillFades = rememberPillFades(ui, expanded, edgeExiting, edgeActive, edgeShellSurface)
+            val pillContentFade = pillFades.contentFade
+            val edgeShellAlpha = pillFades.edgeShellAlpha
+            // edge pill: both swap shells meet the pill's own corner radius, as the plain collapse does
+            val swapShellRadius: (Float) -> Dp = { open ->
+                val pillRadius = edgeCamera?.tuning?.cornerRadiusDp
+                if (edgeLayoutOn && pillRadius != null) {
+                    TwoShellSwap.radiusAt(pillRadius, layout.safeRadius.value, open).dp
+                } else layout.safeRadius
+            }
+            // Two-shell swap: the outgoing shell collapses into the cutout behind the real (incoming) shell
+            SwapGhostShell(
+                ui = ui,
+                radius = { open -> swapShellRadius(open) },
+                topRoundness = { open ->
+                    if (notchMode && !edgeLayoutOn) NotchTopEdge.swapRoundness(open) else 1f
+                },
+                edgeSide = edgeShellSide?.let { it.onLeft },
+                color = { if (palette.isLight) palette.surface else layout.pillBackgroundColor },
+                opacity = { mediaShellOpacity.value * layout.singleSurfaceAlpha },
+                widthDamping = swapWidthDamping(edgeLayoutOn)
+            )
+            Box(
+                modifier = Modifier
+                    .graphicsLayer { alpha = if ((ui.widgetIslandCovers() && !expanded)
+                        || (edgeStyle
+                        && (edgePillOwnsSurface || EdgePulseOwnership.ownsSurface(edge.pulseOwnsSurface.value, expanded)))) 0f else edgeShellAlpha.value * (if (edgeLayoutOn) EdgePillRules.exitAlpha(edgePresence.value) else 1f) }
+                    .islandPillSurface(layoutSettings.forCard(mediaShell), layout, secondary, pillExit, switchScaleAnim,
+                        wiring, ui, topRoundness, pickerSideBySide, twoIslandsDrawn, { mediaShellOpacity.value },
+                        reportBounds = surfaceBack, shellHidden = { closingOntoIdle() || FaceIdShell.covering },
+                        palette = palette, edgeSide = edgeShellSide, edgeCentreDp = edgeCentreDp,
+                        edgeMotion = edgeShellMotion, screenWidthDp = screenWidth.value,
+                        shellRadius = { swapShellRadius(ui.swapRealOpenOrNull(wiring.view.expanded) ?: 1f) })
+                    .islandMainGestures(
+                        settings = settings,
+                        isInputActive = isInputActive,
+                        isLandscape = isLandscape,
+                        wiring = wiring,
+                        ui = ui,
+                        runner = runner,
+                        scope = scope,
+                        context = context,
+                        pickerLeftFraction = pickerLeftFraction,
+                        pickerOnLeft = pickerOnLeftState,
+                        centreOverlapsCutout = centreOverlapsCutout,
+                        pillHasContent = pillOnIsland(notifications.isNotEmpty(), widgetPill && isLandscape),
+                        cameraBand = layout.cameraBand,
+                        slotSide = layout.slotSide,
+                        cameraSide = layout.cameraSide,
+                        pulseCentreShiftDp = { layoutState.value.pulseCentreShiftDp },
+                        pulseRunning = { (pulseDriven ?: !isLandscape) && collapsedPulse.pulsing != null }
+                    ),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                val bubbleShell = BubbleOrigin.blends(
+                    ui.openedFromBubble, expanded, edgeLayout = edgeLayoutOn, fingerLed = false
+                )
+                CollapsedShellLayers(
+                    layout = layout,
+                    collapsedContentFade = collapsedContentFade,
+                    activeMode = activeMode,
+                    activeNotification = activeNotification,
+                    settings = settings,
+                    ui = ui,
+                    animSpeedNow = animSpeedNow,
+                    idleSuppressed = idleWidgetsSuppressed || tickPillHold,
+                    pillContentFade = pillContentFade,
+                    edgeLayoutOn = edgeLayoutOn,
+                    bubbleShell = bubbleShell,
+                    isLandscape = isLandscape
+                )
+
+                ExpandedCardHost(
+                    expanded = expanded,
+                    layout = layout,
+                    settings = settings,
+                    notifications = notifications,
+                    activeNotification = activeNotification,
+                    prewarmWanted = prewarmWanted,
+                    launcherApps = launcherApps,
+                    launcherOpen = appsLauncherOpen,
+                    selectedIndex = selectedIndex,
+                    onPageSelected = onPageSelected,
+                    onOpenNotification = onOpenNotification,
+                    onLaunchApp = onLaunchApp,
+                    onAppAction = onAppAction,
+                    onToggleExpanded = onToggleExpanded,
+                    onReplyStateChanged = onReplyStateChanged,
+                    onTextExpandedChanged = onTextExpandedChanged,
+                    siblingPickerOpen = siblingPickerOpen,
+                    onSiblingSelected = onSiblingSelected,
+                    onSiblingPickerClose = onSiblingPickerClose,
+                    isLandscape = isLandscape,
+                    pickerOnLeft = pickerOnLeft,
+                    configuration = configuration,
+                    onHeightMeasured = { expandedHeight = it },
+                    onSplitCardWidthMeasured = { measured ->
+                        activeNotification?.key?.let { key ->
+                            if (splitWidthCache.size > SPLIT_WIDTH_CACHE_MAX) splitWidthCache.clear()
+                            splitWidthCache[key] = measured
+                        }
+                        if (abs(measured - splitWidthEffective) > SPLIT_WIDTH_SAME_DP) splitCardWidthDp = measured
+                    },
+                    ui = ui,
+                    animSpeed = animSpeedNow
+                )
+
+                FloatingWindowHandle(
+                    enabled = expanded && !pickerSideBySide && !isInputActive && activeMode == IslandMode.Notification,
+                    pullEnabled = settings.floatingWindowEnabled,
+                    visible = !pickerSideBySide && !isInputActive && activeMode == IslandMode.Notification,
+                    paused = autoCollapsePinned,
+                    fade = { layout.expandedAlpha },
+                    wiring = wiring,
+                    ui = ui
+                )
+            }
+
+            if (!edgeLayoutOn) {
+                SecondaryBubble(settings, layout, secondary, pillExit, switchScaleAnim, cornerLockY,
+                    cutoutNotifications, selectFromPill, wiring, ui, screenWidth.value)
+            }
+            WidgetIslandLayer(
+                open = widgetIslandOpen,
+                expanded = expanded,
+                hasCards = notifications.isNotEmpty(),
+                importantCard = notifications.any { cardClosesWidgetIsland(it.mode) },
+                snapCount = widgetIslandSnap,
+                settings = settings,
+                islandLayout = layout,
+                ui = ui,
+                screenWidthDp = screenWidth.value,
+                isLandscape = isLandscape,
+                animSpeed = animSpeedNow,
+                onOpenChange = onWidgetIslandChange,
+                onShownChange = onWidgetIslandShownChange,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+            if (!edgeLayoutOn) PickerGlideBubble(settings, layout, secondary, cornerLockY)
+            if (!edgeLayoutOn) TertiaryPill(settings, layout, secondary, switchScaleAnim, cornerLockY, screenCenter,
+                selectFromPill, wiring, ui)
+
+            IdleTouchTargets(
+                settings, layout, expanded, isLandscape, notifications.isNotEmpty(), pickerSideBySide,
+                cutoutArea, centreOverlapsCutout, landscapeDot, edgeLayoutOn, edgeHideRunning, edgeExiting,
+                closingOntoIdle, pillExit, secondary, ui, wiring, runner, scope, context
+            )
+
+            PulseOverCardPill(
+                layout, settings, animSpeedNow, ui, Modifier.align(Alignment.TopCenter),
+                // the camera band keeps what it does on the open island: tap puts it away, hold runs the long press
+                bandActive = portraitCenterTapIsIdleControl(isLandscape, settings.enableNotchMode,
+                    notifications.isNotEmpty()) && !pickerSideBySide,
+                isLandscape = isLandscape,
+                onHold = wiring.actions.pulse.touch,
+                onBandTap = {
+                    ui.touch()
+                    routeIslandTap(ui, wiring, scope, TapZone.CameraBand)
+                },
+                onBandLongPress = {
+                    ui.touch()
+                    IslandHaptics.play(context, HapticStrength.fromId(wiring.view.settings.hapticStrength),
+                        HapticKind.Hold)
+                    val longPress = SwipeAction.fromId(wiring.view.settings.longPressAction, SwipeAction.TogglePill)
+                    if (longPress != SwipeAction.None) runner.runLongPress(longPress)
+                },
+                onTap = openPulsingCard
+            )
+
+            // face ID scan (ui/FaceIdLayer.kt): drawn last, above the pill and every cutout
+            FaceIdLayer(
+                settings = settings,
+                pillColor = layout.pillBackgroundColor,
+                centerOffsetX = layout.collapsedMainOffset,
+                isLandscape = isLandscape,
+                topOffset = layout.yOffset,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        }
+
+        // The edge pill sits outside the top-inset box
+        if (edgeStyle && edgeCamera != null && (edgeLayoutOn || edgeAlive)) {
+            EdgePillOverlay(
+                edge, edgeSurface, edgeCamera, settings, expanded, layout, screenWidth, wiring, runner, ui,
+                switchScaleAnim, selectFromPill, animSpeedNow, idleClosing, openPulsingCard
+            )
+        }
+
+        if (edgeCamera != null && EdgePillRules.hiddenTargetActive(
+                edgeStyle, edgeHiddenNow, notifications.size
+            ) && !expanded
+        ) {
+            EdgeHiddenHoldTarget(edgeCamera, ui, wiring, runner, context)
+        }
+    }
+}
