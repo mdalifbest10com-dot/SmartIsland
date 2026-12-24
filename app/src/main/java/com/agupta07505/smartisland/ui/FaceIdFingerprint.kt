@@ -8,11 +8,13 @@
 package com.agupta07505.smartisland.ui
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.core.graphics.PathParser
@@ -37,8 +39,8 @@ internal const val FPD_FADE_IN_MS = 100
 internal const val FP_NO_SCAN = -1f
 
 private const val FP_CENTRE_DROP = 2f
-private const val FP_BAND = 9f
-private const val FP_LINE_HALF_WIDTH = 36f
+private const val FP_BAND = 11f
+private const val FP_LINE_HALF_WIDTH = 38f
 
 private const val FP_ICON_CENTRE = 12f
 private const val FP_ICON_TOP = 2f
@@ -50,6 +52,9 @@ private const val FP_CY = FACE_ID_HEAD_CY + FP_CENTRE_DROP
 
 private const val FP_TOP = FP_CY + (FP_ICON_TOP - FP_ICON_CENTRE) * FP_ICON_SCALE
 private const val FP_BOTTOM = FP_CY + (FP_ICON_BOTTOM - FP_ICON_CENTRE) * FP_ICON_SCALE
+
+private val FP_COLOR_EMERALD = Color(0xFF34D399)
+private val FP_COLOR_CYAN = Color(0xFF38BDF8)
 
 private const val FP_ICON_DATA =
     "M17.81,4.47c-0.08,0 -0.16,-0.02 -0.23,-0.06C15.66,3.42 14,3 12.01,3c-1.98,0 -3.86,0.47 -5.57,1.41 " +
@@ -102,22 +107,71 @@ private fun DrawScope.fingerprintIcon(color: Color) {
     }
 }
 
+private fun DrawScope.fingerprintIconGradient(brush: Brush) {
+    withTransform({
+        translate(FACE_ID_HEAD_CX - FP_ICON_CENTRE * FP_ICON_SCALE, FP_CY - FP_ICON_CENTRE * FP_ICON_SCALE)
+        scale(FP_ICON_SCALE, FP_ICON_SCALE, pivot = Offset.Zero)
+    }) {
+        drawPath(fpIcon, brush)
+    }
+}
+
 internal fun DrawScope.drawFingerprint(alpha: Float, scan: Float = FP_NO_SCAN) {
     if (alpha <= 0f) return
     val scanning = scan in 0f..1f
-    fingerprintIcon(Color.White.copy(alpha = if (scanning) alpha * 0.4f else alpha))
-    if (!scanning) return
+    val ringRadius = (FP_ICON_HALF_W * FP_ICON_SCALE) + 9f
+    val scanBrush = Brush.linearGradient(
+        colors = listOf(FP_COLOR_EMERALD.copy(alpha = alpha), FP_COLOR_CYAN.copy(alpha = alpha)),
+        start = Offset(FACE_ID_HEAD_CX - 34f, FP_TOP),
+        end = Offset(FACE_ID_HEAD_CX + 34f, FP_BOTTOM)
+    )
+    if (scanning) {
+        // Subtle glowing biometric ring pulsing around the fingerprint
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(FP_COLOR_EMERALD.copy(alpha = alpha * 0.24f), Color.Transparent),
+                center = Offset(FACE_ID_HEAD_CX, FP_CY),
+                radius = ringRadius + 14f
+            ),
+            radius = ringRadius + 14f,
+            center = Offset(FACE_ID_HEAD_CX, FP_CY)
+        )
+        drawCircle(
+            color = FP_COLOR_EMERALD.copy(alpha = alpha * 0.45f),
+            radius = ringRadius,
+            center = Offset(FACE_ID_HEAD_CX, FP_CY),
+            style = Stroke(width = 2.2f)
+        )
+    }
+    fingerprintIcon(Color.White.copy(alpha = if (scanning) alpha * 0.30f else alpha))
+    if (!scanning) {
+        fingerprintIcon(FP_COLOR_EMERALD.copy(alpha = alpha * 0.85f))
+        return
+    }
     val y = FP_BOTTOM - (FP_BOTTOM - FP_TOP) * scan
     clipRect(
-        left = FACE_ID_HEAD_CX - 40f,
+        left = FACE_ID_HEAD_CX - 42f,
         top = y - FP_BAND,
-        right = FACE_ID_HEAD_CX + 40f,
+        right = FACE_ID_HEAD_CX + 42f,
         bottom = y + FP_BAND
     ) {
-        fingerprintIcon(Color.White.copy(alpha = alpha))
+        fingerprintIconGradient(scanBrush)
     }
+    // Outer translucent glow halo for the sweeping laser bar
     drawLine(
-        color = Color.White.copy(alpha = alpha),
+        color = FP_COLOR_CYAN.copy(alpha = alpha * 0.38f),
+        start = Offset(FACE_ID_HEAD_CX - FP_LINE_HALF_WIDTH, y),
+        end = Offset(FACE_ID_HEAD_CX + FP_LINE_HALF_WIDTH, y),
+        strokeWidth = 9f,
+        cap = StrokeCap.Round
+    )
+    // Crisp bright laser core
+    drawLine(
+        brush = Brush.horizontalGradient(
+            colors = listOf(FP_COLOR_EMERALD.copy(alpha = alpha), Color.White.copy(alpha = alpha), FP_COLOR_CYAN.copy(alpha = alpha)),
+            startX = FACE_ID_HEAD_CX - FP_LINE_HALF_WIDTH,
+            endX = FACE_ID_HEAD_CX + FP_LINE_HALF_WIDTH
+        ),
         start = Offset(FACE_ID_HEAD_CX - FP_LINE_HALF_WIDTH, y),
         end = Offset(FACE_ID_HEAD_CX + FP_LINE_HALF_WIDTH, y),
         strokeWidth = 3f,

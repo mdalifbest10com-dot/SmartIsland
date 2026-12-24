@@ -37,7 +37,7 @@ import com.agupta07505.smartisland.ui.glass.LocalGlassDark
 import com.agupta07505.smartisland.ui.glass.LocalLiquidGlass
 
 // The app's theme: Material 3 colour roles built from one accent colour (or the wallpaper with Material You), drawn
-// flat or as liquid glass (translucent panels over a soft colour backdrop, see ui/glass)
+// flat or as HyperOS-inspired liquid glass (translucent panels over a soft colour backdrop, see ui/glass)
 
 private fun hsl(hue: Float, sat: Float, light: Float): Color {
     val h = ((hue % 360f) + 360f) % 360f
@@ -101,37 +101,39 @@ internal fun accentColorScheme(seed: Color, dark: Boolean): ColorScheme {
             onTertiary = hsl(h3, s * 0.5f, 0.14f),
             tertiaryContainer = hsl(h3, s * 0.40f, 0.26f),
             onTertiaryContainer = hsl(h3, s * 0.55f, 0.90f),
-            background = hsl(h, n, 0.075f),
-            onBackground = hsl(h, 0.06f, 0.92f),
-            surface = hsl(h, n, 0.115f),
-            onSurface = hsl(h, 0.06f, 0.92f),
-            surfaceVariant = hsl(h, n * 1.1f, 0.19f),
-            onSurfaceVariant = hsl(h, 0.08f, 0.72f),
+            // Deep AMOLED-friendly dark canvas for Redmi Note 13 4G OLED display
+            background = Color(0xFF050608),
+            onBackground = hsl(h, 0.06f, 0.94f),
+            surface = Color(0xFF0E1117),
+            onSurface = hsl(h, 0.06f, 0.94f),
+            surfaceVariant = hsl(h, n * 1.1f, 0.17f),
+            onSurfaceVariant = hsl(h, 0.08f, 0.74f),
             surfaceTint = hsl(h, s, 0.74f),
-            outline = hsl(h, 0.08f, 0.40f),
-            outlineVariant = hsl(h, 0.08f, 0.24f),
-            surfaceBright = hsl(h, n, 0.20f),
-            surfaceDim = hsl(h, n, 0.07f),
-            surfaceContainerLowest = hsl(h, n, 0.06f),
-            surfaceContainerLow = hsl(h, n, 0.10f),
-            surfaceContainer = hsl(h, n, 0.13f),
-            surfaceContainerHigh = hsl(h, n, 0.165f),
-            surfaceContainerHighest = hsl(h, n, 0.20f)
+            outline = hsl(h, 0.08f, 0.36f),
+            outlineVariant = hsl(h, 0.08f, 0.22f),
+            surfaceBright = hsl(h, n, 0.19f),
+            surfaceDim = Color(0xFF040507),
+            surfaceContainerLowest = Color(0xFF030406),
+            surfaceContainerLow = Color(0xFF0C0F14),
+            surfaceContainer = Color(0xFF12161E),
+            surfaceContainerHigh = Color(0xFF181D27),
+            surfaceContainerHighest = Color(0xFF1E2430)
         )
     }
 }
 
 internal fun ColorScheme.asGlass(dark: Boolean): ColorScheme = copy(
     background = Color.Transparent,
-    surface = surface.copy(alpha = if (dark) 0.58f else 0.62f),
-    surfaceVariant = surfaceVariant.copy(alpha = if (dark) 0.50f else 0.55f),
-    surfaceContainerLowest = surfaceContainerLowest.copy(alpha = 0.50f),
-    surfaceContainerLow = surfaceContainerLow.copy(alpha = 0.58f),
-    surfaceContainer = surfaceContainer.copy(alpha = if (dark) 0.72f else 0.78f),
-    surfaceContainerHigh = surfaceContainerHigh.copy(alpha = 0.95f),
-    surfaceContainerHighest = surfaceContainerHighest.copy(alpha = 0.96f),
-    outline = if (dark) Color.White.copy(alpha = 0.34f) else Color.Black.copy(alpha = 0.22f),
-    outlineVariant = if (dark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.10f)
+    // HyperOS 3 frosted glass translucency with crisp subtle rim highlights
+    surface = surface.copy(alpha = if (dark) 0.72f else 0.74f),
+    surfaceVariant = surfaceVariant.copy(alpha = if (dark) 0.58f else 0.62f),
+    surfaceContainerLowest = surfaceContainerLowest.copy(alpha = 0.58f),
+    surfaceContainerLow = surfaceContainerLow.copy(alpha = 0.68f),
+    surfaceContainer = surfaceContainer.copy(alpha = if (dark) 0.78f else 0.82f),
+    surfaceContainerHigh = surfaceContainerHigh.copy(alpha = 0.96f),
+    surfaceContainerHighest = surfaceContainerHighest.copy(alpha = 0.97f),
+    outline = if (dark) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.18f),
+    outlineVariant = if (dark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.09f)
 )
 
 @Composable

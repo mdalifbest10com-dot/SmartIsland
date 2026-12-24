@@ -11,6 +11,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Code
@@ -134,6 +148,13 @@ private fun AppearanceGroup(
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             ThemeModeSelector(selected = settings.themeMode, onSelected = onThemeModeChange)
+            ThemePresetStrip(
+                settings = settings,
+                onThemeModeChange = onThemeModeChange,
+                onLiquidGlassChange = onLiquidGlassChange,
+                onMaterialYouChange = onMaterialYouChange,
+                onAccentChange = onAccentChange
+            )
         }
 
         GroupRowDivider()
@@ -417,3 +438,78 @@ private data class QuadPerm(
     val badgeBg: Color,
     val badgeFg: Color
 )
+
+private data class QuickThemePreset(
+    val label: String,
+    val themeMode: String,
+    val liquidGlass: Boolean,
+    val accent: Long
+)
+
+private val QUICK_THEME_PRESETS = listOf(
+    QuickThemePreset("AMOLED Mint", "dark", false, 0xFF10B981L),
+    QuickThemePreset("HyperOS Glass", "dark", true, 0xFF38BDF8L),
+    QuickThemePreset("Neon Cyber", "dark", true, 0xFFA855F7L),
+    QuickThemePreset("Sunset Gold", "dark", false, 0xFFF59E0BL)
+)
+
+@Composable
+private fun ThemePresetStrip(
+    settings: SmartIslandSettings,
+    onThemeModeChange: (String) -> Unit,
+    onLiquidGlassChange: (Boolean) -> Unit,
+    onMaterialYouChange: (Boolean) -> Unit,
+    onAccentChange: (Long) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        QUICK_THEME_PRESETS.forEach { preset ->
+            val selected = !settings.materialYou &&
+                settings.themeMode == preset.themeMode &&
+                settings.liquidGlassTheme == preset.liquidGlass &&
+                settings.accentColor == preset.accent
+            val accentColor = Color(preset.accent.toInt())
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (selected) accentColor.copy(alpha = 0.22f)
+                        else MaterialTheme.colorScheme.surfaceContainerHigh
+                    )
+                    .border(
+                        width = if (selected) 1.5.dp else 1.dp,
+                        color = if (selected) accentColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .clickable {
+                        onThemeModeChange(preset.themeMode)
+                        onLiquidGlassChange(preset.liquidGlass)
+                        onMaterialYouChange(false)
+                        onAccentChange(preset.accent)
+                    }
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(accentColor)
+                )
+                Text(
+                    text = preset.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (selected) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
