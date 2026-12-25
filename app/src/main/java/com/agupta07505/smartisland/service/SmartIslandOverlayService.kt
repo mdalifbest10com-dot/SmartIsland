@@ -1234,8 +1234,8 @@ class SmartIslandOverlayService : AccessibilityService() {
             private set
 
         private const val TAG = "SmartIslandOverlayService"
-        private const val SILENT_BACK_DELAY_MS = 300L
-        private const val AUTO_COLLAPSE_DELAY_MS = 220L
+        private const val SILENT_BACK_DELAY_MS = 120L
+        private const val AUTO_COLLAPSE_DELAY_MS = 90L
         private const val WIDGET_WINDOW_LINGER_MS = 320L
         private const val WIDGET_ISLAND_EVENT_GRACE_MS = 250L
         private const val KEYGUARD_POLL_MS = 3_500L
