@@ -12,6 +12,7 @@ package com.agupta07505.smartisland.ui.expanded
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -180,11 +181,29 @@ fun IslandExpandedContent(
                         .height(targetHeight)
                 ) {
                     OverscanScrim(currentNotification, cardHeightCache, targetHeight, settings, sideBarsAlpha)
-                    CardPager(
+                    val swipeMotion = remember { Animatable(1f) }
+                    LaunchedEffect(selectedIndex) {
+                        swipeMotion.snapTo(0.88f)
+                        swipeMotion.animateTo(
+                            targetValue = 1f,
+                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 460f)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier.graphicsLayer {
+                            val p = swipeMotion.value
+                            alpha = p
+                            scaleX = 0.96f + 0.04f * p
+                            scaleY = 0.96f + 0.04f * p
+                            translationX = (1f - p) * 28f
+                        }
+                    ) {
+                        CardPager(
                         pager, notifications, settings, drawnCardKey, cardHeightCache,
                         bottomPadding, launcherApps, onOpenNotification, onLaunchApp, onAppAction, onCollapse,
                         onReplyStateChanged, onTextExpandedChanged
-                    )
+                        )
+                    }
                     NeighbourProbes(pager, cardHeightCache, stepDrag, siblingPickerOpen, bottomPadding, settings,
                         launcherApps)
                 }

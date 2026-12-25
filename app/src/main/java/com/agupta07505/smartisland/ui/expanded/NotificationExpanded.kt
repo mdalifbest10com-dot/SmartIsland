@@ -10,6 +10,8 @@ package com.agupta07505.smartisland.ui.expanded
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
@@ -237,6 +238,11 @@ fun NotificationExpanded(
             // Top-anchored while a step follows the finger, centring the frozen copy in the taller slot would draw its
             // text lower than the real card's
             .wrapContentHeight(align = rememberStepAwareAlignment())
+            .clickable(
+                indication = null,
+                interactionSource = remember { MutableInteractionSource() },
+                enabled = !frozen && !isReplying
+            ) { onCollapse() }
             .padding(start = 18.dp, top = 20.dp, end = 18.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -247,8 +253,24 @@ fun NotificationExpanded(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = if (textExpanded) Alignment.Top else Alignment.CenterVertically
         ) {
-            NotificationAppIcon(notification, settings)
-            NotificationTextColumn(
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.clickable(
+                    enabled = !frozen && notification != null,
+                    onClick = onOpenNotification
+                )
+            ) {
+                NotificationAppIcon(notification, settings)
+            }
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(
+                        enabled = !frozen && !textExpanded && notification != null,
+                        onClick = onOpenNotification
+                    ),
+                verticalAlignment = if (textExpanded) Alignment.Top else Alignment.CenterVertically
+            ) {
+                NotificationTextColumn(
                 notification = notification,
                 textExpanded = textExpanded,
                 previewShown = previewShown,
@@ -261,6 +283,7 @@ fun NotificationExpanded(
                 onTitleCutOffChange = { titleCutOff = it },
                 onTextCutOffChange = { textCutOff = it }
             )
+            }
 
             // A thumbnail per picture on the right, each with its own arrow that opens just that one
             if (notification != null && textExpanded && hasMedia) {
@@ -276,34 +299,12 @@ fun NotificationExpanded(
 
             if (previewShown) PreviewPicture(mediaList.last())
 
-            if (!frozen && notification != null) {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(start = 8.dp)
-                ) {
-                    DismissCardButton(
-                        onClick = {
-                            val repo = SmartIslandRepositories.notificationRepository(context)
-                            repo.removeNotification(notification.key)
-                            repo.sendCommand(SmartIslandCommand.CancelNotification(notification.key))
-                            onCollapse()
-                        }
-                    )
-                    Text(
-                        text = formatNotificationTime(notification.timeMillis),
-                        color = LocalIslandPalette.current.textTertiary,
-                        fontSize = 11.sp
-                    )
-                }
-            } else {
-                Text(
-                    text = notification?.let { formatNotificationTime(it.timeMillis) } ?: "",
-                    color = LocalIslandPalette.current.textTertiary,
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            }
+            Text(
+                text = notification?.let { formatNotificationTime(it.timeMillis) } ?: "",
+                color = LocalIslandPalette.current.textTertiary,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(start = 8.dp)
+            )
         }
 
         if (isReplying && notification != null) {
@@ -524,25 +525,6 @@ private fun RowScope.NotificationActionButtons(
         }
     } else {
         Spacer(modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun DismissCardButton(onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(22.dp)
-            .clip(CircleShape)
-            .background(LocalIslandPalette.current.pick(Color(0xFF2B2B2B), Color(0xFFD9D8DB)))
-            .bounceClick(onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Close,
-            contentDescription = "Dismiss notification",
-            tint = LocalIslandPalette.current.text,
-            modifier = Modifier.size(13.dp)
-        )
     }
 }
 
