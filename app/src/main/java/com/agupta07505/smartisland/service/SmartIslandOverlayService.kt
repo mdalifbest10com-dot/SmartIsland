@@ -177,6 +177,9 @@ class SmartIslandOverlayService : AccessibilityService() {
                     }
                     Intent.ACTION_USER_PRESENT -> {
                         isLockScreenActive = false
+                        collapseJob?.cancel()
+                        windowHandler.removeCallbacks(windowRefreshRunnable)
+                        windowRefreshPending = false
                         faceUnlock.onUserPresent()
                         statusBarReapplier.trigger("unlock")
                         applyWindowLayout()
@@ -204,9 +207,8 @@ class SmartIslandOverlayService : AccessibilityService() {
             ) {
                 HotspotSettingsAutomation.onWindow(rootInActiveWindow, nowMs)
             }
-            if (eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
-                nowMs - lastKeyguardPollMs < KEYGUARD_POLL_MS
-            ) {
+            // Battery saver: ignore rapid scrolling content changes completely unless screen/keyguard actually needs a poll.
+            if (eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
                 return@runCatchingLogged
             }
             lastKeyguardPollMs = nowMs
@@ -364,9 +366,8 @@ class SmartIslandOverlayService : AccessibilityService() {
     }
 
     private fun scheduleSettleScans() {
+        // Battery saver: avoid 2 extra IPC window-list scans after every window switch.
         windowHandler.removeCallbacks(settleScanRunnable)
-        windowHandler.postDelayed(settleScanRunnable, SETTLE_SCAN_FIRST_MS)
-        windowHandler.postDelayed(settleScanRunnable, SETTLE_SCAN_SECOND_MS)
     }
 
     private fun refreshWindowsNow(locked: Boolean, schedule: Boolean = true): Boolean {
@@ -1048,7 +1049,9 @@ class SmartIslandOverlayService : AccessibilityService() {
     // Hide the window itself so the cutout and any closing card disappear together.
     private fun hideOverlay(settings: SmartIslandSettings, locked: Boolean, landscape: Boolean): Boolean =
         (settings.hideInShade && viewModel.shadeOpen.value) || (locked && !settings.showOnLockScreen) ||
-            (landscape && !settings.showInLandscape) || viewModel.exemptionNow() == ExemptMode.Off
+            (landscape && !settings.showInLandscape) ||
+            (landscape && viewModel.fullscreenHidden.value && viewModel.visibleNotifications.value.isEmpty()) ||
+            viewModel.exemptionNow() == ExemptMode.Off
 
     private fun updateWindowLayoutParams(expanded: Boolean, settings: SmartIslandSettings) {
         if (destroyed || !::windowManager.isInitialized || !viewModelHolder.ready) return
@@ -1232,11 +1235,11 @@ class SmartIslandOverlayService : AccessibilityService() {
 
         private const val TAG = "SmartIslandOverlayService"
         private const val SILENT_BACK_DELAY_MS = 300L
-        private const val AUTO_COLLAPSE_DELAY_MS = 320L
-        private const val WIDGET_WINDOW_LINGER_MS = 450L
-        private const val WIDGET_ISLAND_EVENT_GRACE_MS = 400L
-        private const val KEYGUARD_POLL_MS = 1_500L
-        private const val WINDOW_REFRESH_MIN_MS = 220L
+        private const val AUTO_COLLAPSE_DELAY_MS = 220L
+        private const val WIDGET_WINDOW_LINGER_MS = 320L
+        private const val WIDGET_ISLAND_EVENT_GRACE_MS = 250L
+        private const val KEYGUARD_POLL_MS = 3_500L
+        private const val WINDOW_REFRESH_MIN_MS = 650L
         private const val SETTLE_SCAN_FIRST_MS = 400L
         private const val SETTLE_SCAN_SECOND_MS = 1_100L
         private const val WINDOW_PACKAGE_CACHE_MAX = 96
