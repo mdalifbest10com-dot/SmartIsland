@@ -12,6 +12,20 @@ import android.content.Context
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,6 +91,8 @@ fun DemoSection(
     val showingKeys = cards.filter { DemoEvents.isDemoKey(it.key) }.map { it.key }.toSet()
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LivePreviewSandboxCard(settings = settings)
+
         DemoControlsCard(
             settings = settings,
             notificationRepository = notificationRepository,
@@ -366,6 +382,144 @@ private fun DemoRow(
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.demo_show))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LivePreviewSandboxCard(settings: SmartIslandSettings) {
+    var previewMode by rememberSaveable { mutableStateOf("msg") }
+    val targetWidth = when (previewMode) {
+        "idle" -> 34.dp
+        "bubble" -> settings.width.coerceIn(76f, 180f).dp
+        "music" -> (settings.width * 1.35f).coerceIn(120f, 220f).dp
+        "call" -> (settings.width * 1.45f).coerceIn(136f, 232f).dp
+        else -> (settings.width * 1.25f).coerceIn(110f, 200f).dp
+    }
+    val targetHeight = when (previewMode) {
+        "idle" -> 26.dp
+        else -> settings.height.coerceIn(24f, 52f).dp
+    }
+    val animW by animateDpAsState(targetWidth, spring(dampingRatio = 0.72f, stiffness = 380f), label = "PreviewW")
+    val animH by animateDpAsState(targetHeight, spring(dampingRatio = 0.72f, stiffness = 380f), label = "PreviewH")
+    val animRadius by animateDpAsState(settings.cornerRadius.coerceIn(8f, 40f).dp, spring(), label = "PreviewR")
+    val animAlpha by animateFloatAsState(settings.opacity.coerceIn(0.2f, 1f), label = "PreviewA")
+    val accentColor by animateColorAsState(
+        Color(
+            when (previewMode) {
+                "music" -> settings.musicVisualizerColor
+                "call" -> settings.callColor
+                "bubble" -> settings.liveActivityColor
+                else -> settings.notificationDotColor
+            }.toInt()
+        ),
+        label = "PreviewAccent"
+    )
+    val pillBg = Color(settings.islandSurfaceColor.toInt())
+
+    SettingsCard {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SettingsGroupTitle(
+                text = "Live Preview",
+                description = "Tests your real Width, Height, Radius, Opacity & Colors safely here"
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(82.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Row(
+                    modifier = Modifier.padding(top = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(animW)
+                            .height(animH)
+                            .graphicsLayer { alpha = animAlpha }
+                            .clip(RoundedCornerShape(animRadius))
+                            .background(pillBg)
+                            .border(1.dp, accentColor.copy(alpha = 0.45f), RoundedCornerShape(animRadius))
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (previewMode != "idle") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(accentColor)
+                                )
+                                Text(
+                                    text = when (previewMode) {
+                                        "music" -> "Music"
+                                        "call" -> "Call 00:12"
+                                        "bubble" -> "Live + Msg"
+                                        else -> "Message"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                    if (previewMode == "bubble") {
+                        Box(
+                            modifier = Modifier
+                                .size(animH)
+                                .graphicsLayer { alpha = animAlpha }
+                                .clip(CircleShape)
+                                .background(pillBg)
+                                .border(1.dp, accentColor.copy(alpha = 0.55f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(9.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(settings.notificationDotColor.toInt()))
+                            )
+                        }
+                    }
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("idle" to "Idle", "msg" to "Msg", "music" to "Music", "call" to "Call", "bubble" to "Bubble").forEach { (id, label) ->
+                    val active = previewMode == id
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(
+                                if (active) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
+                            .clickable { previewMode = id }
+                            .padding(vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
     }
