@@ -1281,13 +1281,26 @@ class IslandViewModel(
     fun dismissCurrentNotification() {
         val list = visibleNotifications.value
         val index = selectedIndex.value
+        val hadMore = list.size > 1
+        val stayExpanded = expanded.value && hadMore
         if (index in list.indices) {
             val notification = list[index]
             if (pinnedCollapsedKey == notification.key) pinnedCollapsedKey = null
+            // Stop/pause active music playback when dismissing a playing media card from the expanded window.
+            if (expanded.value && notification.mode == IslandMode.Music && notification.mediaIsPlaying) {
+                notificationRepo.sendCommand(SmartIslandCommand.PlayPause(notification.packageName))
+            }
             notificationRepo.removeNotification(notification.key)
             notificationRepo.sendCommand(SmartIslandCommand.CancelNotification(notification.key))
         }
-        collapse()
+        if (stayExpanded) {
+            // Keep the expanded window open so the next notification slides in from the right.
+            val nextIdx = index.coerceAtMost(list.size - 2).coerceAtLeast(0)
+            selectedIndex.value = nextIdx
+            resetAutoCollapseTimer()
+        } else {
+            collapse()
+        }
     }
 
     fun dismissAllNotifications() {
@@ -1305,11 +1318,11 @@ class IslandViewModel(
         /** Longest the auto-expand collector waits for `notifications` to catch up with a just-posted card. */
         private const val CARD_SYNC_TIMEOUT_MS = 120L
 
-        private const val RESUME_SETTLE_MS = 300L
+        private const val RESUME_SETTLE_MS = 120L
         private const val EMPTY_ISLAND_GRACE_MS = 250L
-        private const val GONE_CARD_NO_EXPAND_MS = 1_500L
+        private const val GONE_CARD_NO_EXPAND_MS = 250L
 
-        private const val RECORDER_END_NO_EXPAND_MS = 1_800L
+        private const val RECORDER_END_NO_EXPAND_MS = 300L
         private const val RESUME_CARD_SHOWN_MS = 150L
         private const val SHADE_IMPORT_WAIT_MS = 150L
 

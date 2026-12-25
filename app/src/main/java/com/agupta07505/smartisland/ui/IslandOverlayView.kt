@@ -627,10 +627,11 @@ fun IslandOverlayView(
                     animSpeed = animSpeedNow
                 )
 
+                val floatingHandleMode = activeMode == IslandMode.Notification || activeMode == IslandMode.Music
                 FloatingWindowHandle(
-                    enabled = expanded && !pickerSideBySide && !isInputActive && activeMode == IslandMode.Notification,
-                    pullEnabled = settings.floatingWindowEnabled,
-                    visible = !pickerSideBySide && !isInputActive && activeMode == IslandMode.Notification,
+                    enabled = expanded && !pickerSideBySide && !isInputActive && floatingHandleMode,
+                    pullEnabled = true,
+                    visible = !pickerSideBySide && !isInputActive && floatingHandleMode,
                     paused = autoCollapsePinned,
                     fade = { layout.expandedAlpha },
                     wiring = wiring,

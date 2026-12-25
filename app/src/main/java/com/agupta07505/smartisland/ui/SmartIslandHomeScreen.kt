@@ -28,6 +28,20 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -427,6 +441,11 @@ private fun StudioPage(
             }
         )
 
+        UniversalLivePreviewBar(
+            settings = settings,
+            selectedTab = selectedTab
+        )
+
         when (selectedTab) {
             StudioTab.Studio -> StudioMainTab(
                 settings, editing, canEnable, overlayGranted, notificationGranted, batteryIgnored,
@@ -771,5 +790,118 @@ fun SmartIslandHomeScreenLightPreview() {
 fun SmartIslandHomeScreenDarkPreview() {
     SmartIslandTheme(darkTheme = true) {
         SmartIslandHomeScreen()
+    }
+}
+
+
+@Composable
+private fun UniversalLivePreviewBar(
+    settings: SmartIslandSettings,
+    selectedTab: StudioTab
+) {
+    var mode by rememberSaveable { mutableStateOf(0) } // 0=Idle, 1=Msg, 2=Music, 3=Bubble
+    val targetW = when (mode) {
+        0 -> settings.width.coerceIn(76f, 220f).dp
+        1 -> (settings.width + 86f).coerceIn(170f, 260f).dp
+        2 -> (settings.width + 72f).coerceIn(160f, 250f).dp
+        else -> (settings.width + 44f).coerceIn(130f, 210f).dp
+    }
+    val targetH = when (mode) {
+        0 -> settings.height.coerceIn(24f, 44f).dp
+        1 -> (settings.height + 10f).coerceIn(36f, 52f).dp
+        2 -> (settings.height + 8f).coerceIn(34f, 50f).dp
+        else -> (settings.height + 4f).coerceIn(30f, 46f).dp
+    }
+    val w by animateDpAsState(targetW, spring(dampingRatio = 0.78f, stiffness = 420f), label = "uPrevW")
+    val h by animateDpAsState(targetH, spring(dampingRatio = 0.78f, stiffness = 420f), label = "uPrevH")
+    val radius = settings.cornerRadius.coerceIn(10f, 32f).dp
+    val alpha = (settings.opacity / 100f).coerceIn(0.45f, 1f)
+    val tabHint = when (selectedTab) {
+        StudioTab.Studio -> "হোম: থিম, ভাষা, নোটিফিকেশন ও প্রধান ফিচার নিয়ন্ত্রণ"
+        StudioTab.Position -> "লেআউট: পিলের সাইজ, পজিশন, ক্যামেরা ও অ্যানিমেশন স্পিড"
+        StudioTab.Demo -> "ডেমো: নোটিফিকেশন, গান ও কল লাইভ টেস্ট"
+        StudioTab.Settings -> "সেটিংস: পারমিশন, ব্যাটারি, ফ্লোটিং উইন্ডো ও অ্যাডভান্সড অপশন"
+    }
+    val labels = listOf("Idle", "Msg", "Music", "Bubble")
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(w)
+                    .height(h)
+                    .clip(RoundedCornerShape(radius))
+                    .background(Color.Black.copy(alpha = alpha))
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = when (mode) {
+                        0 -> "•"
+                        1 -> "নতুন মেসেজ"
+                        2 -> "♫ বাজছে"
+                        else -> "Live"
+                    },
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1
+                )
+            }
+            if (mode == 3) {
+                Box(
+                    modifier = Modifier
+                        .width(h)
+                        .height(h)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = alpha)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "♪", color = Color.White, fontSize = 12.sp)
+                }
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            labels.forEachIndexed { idx, label ->
+                val selected = mode == idx
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
+                        )
+                        .clickable { mode = idx }
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = label,
+                        fontSize = 11.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+        Text(
+            text = tabHint,
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2
+        )
     }
 }
