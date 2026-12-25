@@ -104,7 +104,7 @@ fun BatteryExpanded(
     LaunchedEffect(progress) {
         animatedProgress.animateTo(
             targetValue = progress,
-            animationSpec = tween(durationMillis = 1000, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
         )
     }
 
@@ -191,7 +191,7 @@ private fun rememberLiveBattery(context: Context): IdleWidgetData {
                 context.applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             }
             if (sticky != null) runCatchingLogged(TAG, "readBattery failed") { readBattery(context.applicationContext, live, sticky) }
-            delay(3000L)
+            delay(8000L)
         }
     }
     return live
