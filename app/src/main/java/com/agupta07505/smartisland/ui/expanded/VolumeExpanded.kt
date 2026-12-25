@@ -13,6 +13,7 @@ import android.media.AudioManager
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,7 +76,7 @@ import kotlin.math.roundToInt
 import com.agupta07505.smartisland.ui.IslandText as Text
 
 internal val VOLUME_EXPANDED_HEIGHT = 128.dp
-private const val VOLUME_EXPANDED_FOLLOW_MS = 180
+private const val VOLUME_EXPANDED_FOLLOW_MS = 95
 
 /**
  * Interactive volume control card for the expanded Smart Island. Follows the card styling of [BatteryExpanded]
@@ -138,10 +139,7 @@ internal fun VolumeExpanded(
     val fillSpec = if (dragging || SystemAnimScale.animationsOff()) {
         snap<Float>()
     } else {
-        tween(
-            durationMillis = animSpeed.durationMs(VOLUME_EXPANDED_FOLLOW_MS),
-            easing = FastOutSlowInEasing
-        )
+        spring(dampingRatio = 0.72f, stiffness = 520f)
     }
     val shownFraction by animateFloatAsState(
         targetValue = currentFraction.coerceIn(0f, 1f),
