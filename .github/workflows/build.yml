@@ -76,7 +76,7 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Run lint, tests, and debug build
-        run: ./gradlew --no-daemon --stacktrace lintDebug testDebugUnitTest assembleDebug
+        run: ./gradlew --no-daemon --stacktrace lintDebug testDebugUnitTest assembleDebug assembleRelease
 
       - name: Upload lint reports
         if: ${{ !cancelled() }}
@@ -85,6 +85,14 @@ jobs:
           name: lint-reports
           path: app/build/reports/lint-results-*.html
           if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload smooth (release) APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: SmartIsland-Smooth-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
           retention-days: 14
 
       - name: Upload debug APK
