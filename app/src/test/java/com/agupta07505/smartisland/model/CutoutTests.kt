@@ -434,7 +434,8 @@ class CutoutTapIntentTest {
 
         for (zone in TapZone.values()) {
             assertEquals(TapIntent.OpenIsland, CutoutTapIntent.resolve(IslandPhase.Collapsing, zone, true))
-            assertEquals(TapIntent.None, CutoutTapIntent.resolve(IslandPhase.Collapsing, zone, false))
+            val empty = if (zone == TapZone.CameraBand) TapIntent.PutAway else TapIntent.None
+            assertEquals(empty, CutoutTapIntent.resolve(IslandPhase.Collapsing, zone, false))
         }
 
         assertEquals(TapIntent.OpenApp, CutoutTapIntent.resolve(IslandPhase.Expanded, TapZone.Card, true))
