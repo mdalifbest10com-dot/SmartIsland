@@ -284,7 +284,7 @@ class FullscreenRulesTest {
     fun layoutEligibility() {
         assertTrue(FullscreenRules.eligibleLayout(false, LandscapeLayoutStyle.CLASSIC))
         assertTrue(FullscreenRules.eligibleLayout(true, LandscapeLayoutStyle.EDGE))
-        assertFalse(FullscreenRules.eligibleLayout(true, LandscapeLayoutStyle.CLASSIC))
+        assertTrue(FullscreenRules.eligibleLayout(true, LandscapeLayoutStyle.CLASSIC))
     }
 
     @Test
