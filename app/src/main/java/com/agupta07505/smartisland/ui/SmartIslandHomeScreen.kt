@@ -425,12 +425,10 @@ private fun StudioPage(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
             .padding(
                 start = horizontalPad,
                 end = horizontalPad,
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp,
-                bottom = 32.dp
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp
             ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -447,29 +445,39 @@ private fun StudioPage(
             selectedTab = selectedTab
         )
 
-        when (selectedTab) {
-            StudioTab.Studio -> StudioMainTab(
-                settings, editing, canEnable, overlayGranted, notificationGranted, batteryIgnored,
-                resolvedRepository, onLayoutModeChange, onNavigateTo, scope, context
-            )
+        // header and preview stay put, only the settings below them scroll
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            when (selectedTab) {
+                StudioTab.Studio -> StudioMainTab(
+                    settings, editing, canEnable, overlayGranted, notificationGranted, batteryIgnored,
+                    resolvedRepository, onLayoutModeChange, onNavigateTo, scope, context
+                )
 
-            StudioTab.Position -> PositionTab(
-                settings, editing, resolvedRepository, onLayoutModeChange, onNavigateTo
-            )
+                StudioTab.Position -> PositionTab(
+                    settings, editing, resolvedRepository, onLayoutModeChange, onNavigateTo
+                )
 
-            StudioTab.Demo -> {
-                if (settings.showDemoSection) {
-                    DemoSection(
-                        settings = settings,
-                        notificationRepository = resolvedNotificationRepository
-                    )
+                StudioTab.Demo -> {
+                    if (settings.showDemoSection) {
+                        DemoSection(
+                            settings = settings,
+                            notificationRepository = resolvedNotificationRepository
+                        )
+                    }
                 }
-            }
 
-            StudioTab.Settings -> SettingsTab(
-                settings, searchQuery, onSearchQueryChange, searchResults, onSearchPick,
-                overlayGranted, notificationGranted, batteryIgnored, resolvedRepository, onNavigateTo, scope
-            )
+                StudioTab.Settings -> SettingsTab(
+                    settings, searchQuery, onSearchQueryChange, searchResults, onSearchPick,
+                    overlayGranted, notificationGranted, batteryIgnored, resolvedRepository, onNavigateTo, scope
+                )
+            }
         }
     }
 }

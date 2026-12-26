@@ -187,7 +187,9 @@ class IslandViewModel(
     }
 
     private fun updatePinnedSwap(fromCard: IslandNotification?, toCard: IslandNotification?) {
-        pinnedCollapsedKey = if (fromCard != null && toCard != null && isLiveMode(fromCard.mode) == isLiveMode(toCard.mode)) {
+        // a live card always wins the main pill over a swiped-in message
+        pinnedCollapsedKey = if (fromCard != null && toCard != null && isLiveMode(fromCard.mode) == isLiveMode(toCard.mode) &&
+            (isLiveMode(toCard.mode) || visibleNotifications.value.none { isLiveMode(it.mode) })) {
             toCard.key
         } else {
             null
