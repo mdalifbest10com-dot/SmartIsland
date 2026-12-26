@@ -248,6 +248,9 @@ class SmartIslandNotificationListenerService : NotificationListenerService() {
             is SmartIslandCommand.SkipPrevious -> {
                 mediaControllerFor(command.packageName)?.transportControls?.skipToPrevious()
             }
+            is SmartIslandCommand.Pause -> {
+                mediaControllerFor(command.packageName)?.transportControls?.pause()
+            }
             is SmartIslandCommand.PlayPause -> {
                 val controller = mediaControllerFor(command.packageName)
                 if (controller != null) {
