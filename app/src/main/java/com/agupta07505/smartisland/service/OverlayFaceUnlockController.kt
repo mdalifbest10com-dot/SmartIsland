@@ -143,11 +143,11 @@ internal class OverlayFaceUnlockController(
         // App scans show up only in the system log, so they need Shizuku
         val appOn = effective.enabled && effective.appFaceIdEnabled && shizuku
         coordinator.configure(
-            enabled = on,
+            enabled = false, // face and fingerprint animations removed at the owner's request
             mode = FaceUnlockMode.fromId(effective.faceUnlockMode),
             logAvailable = logAvailable,
-            appEnabled = appOn,
-            fingerprintEnabled = effective.fingerprintAnimationEnabled
+            appEnabled = false,
+            fingerprintEnabled = false
         )
         val current = watcher
         if ((logAvailable || appOn) && current != null) current.start() else current?.stop()
