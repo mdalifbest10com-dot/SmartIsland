@@ -39,7 +39,12 @@ object CutoutTapIntent {
     fun resolve(phase: IslandPhase, zone: TapZone, hasCards: Boolean): TapIntent = when (phase) {
         IslandPhase.Swapping -> TapIntent.SwapFlip
         IslandPhase.Expanding -> TapIntent.CloseIsland
-        IslandPhase.Collapsing -> if (hasCards) TapIntent.OpenIsland else TapIntent.None
+        IslandPhase.Collapsing -> when {
+            hasCards -> TapIntent.OpenIsland
+            // empty island still shrinking: the camera tap works at once
+            zone == TapZone.CameraBand -> TapIntent.PutAway
+            else -> TapIntent.None
+        }
         IslandPhase.Expanded -> when (zone) {
             TapZone.Card -> TapIntent.OpenApp
             TapZone.CameraBand -> TapIntent.PutAway

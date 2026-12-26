@@ -91,7 +91,7 @@ object SwipeGhost {
 // Swipe down isn't configurable: it expands the collapsed pill and does nothing on the expanded island
 // (cards with expandable text or an image still open as usual).
 val FIXED_PILL_SWIPE_DOWN_ACTION: SwipeAction get() = SwipeAction.Expand
-val FIXED_EXPANDED_SWIPE_DOWN_ACTION: SwipeAction get() = SwipeAction.None
+val FIXED_EXPANDED_SWIPE_DOWN_ACTION: SwipeAction get() = SwipeAction.FloatingWindow
 
 enum class SwipeAction(override val id: String) : StableId {
     DismissCurrent("DismissCurrent"),
