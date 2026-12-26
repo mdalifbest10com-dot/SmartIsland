@@ -228,6 +228,7 @@ sealed interface SmartIslandCommand {
     data class SeekTo(val packageName: String, val positionMs: Long) : SmartIslandCommand
     data class SkipNext(val packageName: String? = null) : SmartIslandCommand
     data class SkipPrevious(val packageName: String? = null) : SmartIslandCommand
+    data class Pause(val packageName: String?) : SmartIslandCommand
     data class PlayPause(val packageName: String? = null) : SmartIslandCommand
     data object ImportShadeNotifications : SmartIslandCommand
     data object SyncShade : SmartIslandCommand
