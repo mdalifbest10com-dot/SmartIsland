@@ -225,6 +225,9 @@ private fun TouchState.tapCollapsedPill() {
         ui.onWidgetValueTap?.invoke()
     } else if (wiring.view.notifications.isEmpty() && wiring.view.hasIdleStoredCards) {
         wiring.actions.idle.revealCards()
+    } else if (wiring.view.notifications.isEmpty() && !isLandscape) {
+        // empty island: one tap opens the shortcuts, wherever on the pill it lands
+        wiring.actions.system.openAppsLauncher()
     } else if (portraitCenterTapIsIdleControl(isLandscape, settings.enableNotchMode,
         wiring.view.notifications.isNotEmpty()) &&
         pillCenterTapHit(
