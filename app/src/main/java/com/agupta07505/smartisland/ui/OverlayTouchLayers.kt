@@ -85,6 +85,13 @@ internal fun BoxScope.IdleTouchTargets(
                 val windowTopDp = if (settings.enableNotchMode) 0f else settings.yOffset
                 translationY = ((cutoutTarget?.topDp ?: 0f) - windowTopDp).coerceAtLeast(0f).dp.toPx()
             },
+        onTap = {
+            // empty island: one tap reveals stored cards or opens the shortcuts
+            if (!hasCards) {
+                ui.touch()
+                wiring.actions.idle.dotTap()
+            }
+        },
         onLongPress = {
             ui.touch()
             IslandHaptics.play(context, HapticStrength.fromId(wiring.view.settings.hapticStrength), HapticKind.Hold)

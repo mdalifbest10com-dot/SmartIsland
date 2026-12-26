@@ -176,16 +176,18 @@ internal fun CutoutLongPressTarget(
     width: Dp,
     height: Dp,
     onLongPress: () -> Unit,
+    onTap: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (!enabled) return
     val currentOnLongPress by rememberUpdatedState(onLongPress)
+    val currentOnTap by rememberUpdatedState(onTap)
     Box(
         modifier = modifier
             .width(width)
             .height(height)
             .pointerInput(Unit) {
-                detectTapGestures(onLongPress = { currentOnLongPress() })
+                detectTapGestures(onTap = { currentOnTap() }, onLongPress = { currentOnLongPress() })
             }
     )
 }

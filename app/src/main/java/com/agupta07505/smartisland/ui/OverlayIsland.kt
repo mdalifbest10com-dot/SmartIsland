@@ -283,6 +283,7 @@ fun OverlayIsland(
         onOpenAppsLauncher = { viewModel.openAppsLauncher() },
         onIdleDotTap = {
             if (viewModel.onIdleDotTapped() != IdleDotTap.None) stepTapHaptic()
+            else viewModel.openAppsLauncher() // does nothing when shortcuts are off
         },
         idleClosing = idleClosing,
         appsLauncherOpen = launcherShown,

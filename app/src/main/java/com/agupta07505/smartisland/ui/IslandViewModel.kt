@@ -548,7 +548,12 @@ class IslandViewModel(
                     }
                     // selectedIndex already points into the new list, so the gone check (it reads the old list)
                     // could judge an unrelated card and close the island that just opened
-                    val goneOutcome = if (orderChanged && expanded.value && !ringingTakesOver && pendingIndex == null) {
+                    val dismissedKey = swipeDismissedKey
+                    val userDismissed = dismissedKey != null && previousList.any { it.key == dismissedKey } &&
+                        list.none { it.key == dismissedKey }
+                    if (userDismissed) swipeDismissedKey = null
+                    val goneOutcome = if (orderChanged && expanded.value && !ringingTakesOver && pendingIndex == null &&
+                        !(userDismissed && list.isNotEmpty())) {
                         ExpandedSelection.afterSelectedGone(previousList, selectedIndex.value, list)
                     } else {
                         ExpandedSelection.Outcome.Keep
@@ -1278,6 +1283,9 @@ class IslandViewModel(
 
     fun selectSibling(key: String): Boolean = siblingPicker.selectSibling(key)
 
+    /** The card the user just swiped away while more were waiting: its removal must not close the window. */
+    private var swipeDismissedKey: String? = null
+
     fun dismissCurrentNotification() {
         val list = visibleNotifications.value
         val index = selectedIndex.value
@@ -1287,9 +1295,11 @@ class IslandViewModel(
             val notification = list[index]
             if (pinnedCollapsedKey == notification.key) pinnedCollapsedKey = null
             // Stop/pause active music playback when dismissing a playing media card from the expanded window.
-            if (expanded.value && notification.mode == IslandMode.Music && notification.mediaIsPlaying) {
-                notificationRepo.sendCommand(SmartIslandCommand.PlayPause(notification.packageName))
+            if (expanded.value && notification.mode == IslandMode.Music) {
+                // Explicit pause: a toggle or a stale playing flag must not leave music running.
+                notificationRepo.sendCommand(SmartIslandCommand.Pause(notification.packageName))
             }
+            if (stayExpanded) swipeDismissedKey = notification.key
             notificationRepo.removeNotification(notification.key)
             notificationRepo.sendCommand(SmartIslandCommand.CancelNotification(notification.key))
         }
