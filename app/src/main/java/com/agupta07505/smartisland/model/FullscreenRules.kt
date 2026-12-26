@@ -57,7 +57,7 @@ object FullscreenRules {
             windows.any { isSystemPanel(it, screenWidth, screenHeight) }
 
     fun eligibleLayout(isLandscape: Boolean, landscapeLayoutStyle: String?): Boolean =
-        !isLandscape || LandscapeLayoutStyle.isEdge(landscapeLayoutStyle)
+        true // every layout hides, so fullscreen video in landscape is covered too
 
     /**
      * Whether the island is hidden now. A call that rings or connects always shows, an open card is never taken away
