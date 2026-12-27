@@ -14,6 +14,18 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.delay
 
+private val recomposed = ConcurrentHashMap<String, Int>()
+
+/** Names every composable that runs again, with its file and line. */
+@OptIn(androidx.compose.runtime.InternalComposeTracingApi::class)
+private object RecomposeTracer : androidx.compose.runtime.CompositionTracer {
+    override fun isTraceInProgress(): Boolean = AppLogRecorder.isRecording
+    override fun traceEventStart(key: Int, dirty1: Int, dirty2: Int, info: String) {
+        if ("smartisland" in info) recomposed.merge(info, 1, Int::plus)
+    }
+    override fun traceEventEnd() = Unit
+}
+
 /** Temporary diagnostic: logs how often the overlay draws and which state keeps changing. */
 @Composable
 internal fun FrameProbe() {
@@ -24,6 +36,12 @@ internal fun FrameProbe() {
 
     val dirty = remember { ConcurrentHashMap<String, Int>() }
     val layouts = remember { AtomicInteger() }
+
+    @OptIn(androidx.compose.runtime.InternalComposeTracingApi::class)
+    DisposableEffect(Unit) {
+        androidx.compose.runtime.Composer.setTracer(RecomposeTracer)
+        onDispose { }
+    }
 
     DisposableEffect(view) {
         val layoutListener = ViewTreeObserver.OnGlobalLayoutListener { layouts.incrementAndGet() }
@@ -69,11 +87,15 @@ internal fun FrameProbe() {
                 dirty.entries.sortedByDescending { it.value }.take(10).forEach {
                     AppLogRecorder.i("SI_PROBE", "view x${it.value} ${it.key}")
                 }
+                recomposed.entries.sortedByDescending { it.value }.take(25).forEach {
+                    AppLogRecorder.i("SI_PROBE", "recomposed x${it.value} ${it.key}")
+                }
                 states.forEach { (state, stack) ->
                     AppLogRecorder.i("SI_PROBE", "${state.toString().take(120)} <- $stack")
                 }
             }
             states.clear()
+            recomposed.clear()
             dirty.clear()
             layouts.set(0)
         }
