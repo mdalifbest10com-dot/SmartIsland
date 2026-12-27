@@ -103,6 +103,7 @@ fun OverlayIsland(
     modifier: Modifier = Modifier,
     isFullWidth: Boolean = true
 ) {
+    FrameProbe()
     val shadeOpen by viewModel.shadeOpen.collectAsState()
     val idleSuppressed by viewModel.idleWidgetsSuppressed.collectAsState()
     val settings by viewModel.displaySettings.collectAsState()
