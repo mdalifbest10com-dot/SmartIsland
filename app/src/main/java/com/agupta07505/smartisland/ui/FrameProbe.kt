@@ -15,13 +15,15 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.delay
 
 private val recomposed = ConcurrentHashMap<String, Int>()
+private val starts = AtomicInteger()
 
 /** Names every composable that runs again, with its file and line. */
 @OptIn(androidx.compose.runtime.InternalComposeTracingApi::class)
 private object RecomposeTracer : androidx.compose.runtime.CompositionTracer {
     override fun isTraceInProgress(): Boolean = AppLogRecorder.isRecording
     override fun traceEventStart(key: Int, dirty1: Int, dirty2: Int, info: String) {
-        if ("smartisland" in info) recomposed.merge(info, 1, Int::plus)
+        recomposed.merge("$info key=$key", 1, Int::plus)
+        starts.incrementAndGet()
     }
     override fun traceEventEnd() = Unit
 }
@@ -87,9 +89,10 @@ internal fun FrameProbe() {
                 dirty.entries.sortedByDescending { it.value }.take(10).forEach {
                     AppLogRecorder.i("SI_PROBE", "view x${it.value} ${it.key}")
                 }
-                recomposed.entries.sortedByDescending { it.value }.take(25).forEach {
+                recomposed.entries.sortedByDescending { it.value }.take(45).forEach {
                     AppLogRecorder.i("SI_PROBE", "recomposed x${it.value} ${it.key}")
                 }
+                AppLogRecorder.i("SI_PROBE", "recompose starts=${starts.getAndSet(0)} names=${recomposed.size}")
                 states.forEach { (state, stack) ->
                     AppLogRecorder.i("SI_PROBE", "${state.toString().take(120)} <- $stack")
                 }
