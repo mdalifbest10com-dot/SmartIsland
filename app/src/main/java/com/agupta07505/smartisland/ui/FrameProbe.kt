@@ -1,5 +1,7 @@
 package com.agupta07505.smartisland.ui
 
+import android.view.View
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,8 +22,24 @@ internal fun FrameProbe() {
     val writes = remember { AtomicInteger() }
     val states = remember { ConcurrentHashMap<Any, String>() }
 
+    val dirty = remember { ConcurrentHashMap<String, Int>() }
+    val layouts = remember { AtomicInteger() }
+
     DisposableEffect(view) {
-        val drawListener = ViewTreeObserver.OnDrawListener { draws.incrementAndGet() }
+        val layoutListener = ViewTreeObserver.OnGlobalLayoutListener { layouts.incrementAndGet() }
+        view.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
+        fun scan(node: View, depth: Int) {
+            if (node.isDirty || node.isLayoutRequested || node.animation != null) {
+                val key = "$depth:${node.javaClass.name} ${node.width}x${node.height}" +
+                    " dirty=${node.isDirty} layout=${node.isLayoutRequested} anim=${node.animation != null}"
+                dirty.merge(key, 1, Int::plus)
+            }
+            if (node is ViewGroup) for (i in 0 until node.childCount) scan(node.getChildAt(i), depth + 1)
+        }
+        val drawListener = ViewTreeObserver.OnDrawListener {
+            draws.incrementAndGet()
+            scan(view.rootView, 0)
+        }
         view.viewTreeObserver.addOnDrawListener(drawListener)
         val handle = Snapshot.registerGlobalWriteObserver { state ->
             writes.incrementAndGet()
@@ -35,6 +53,7 @@ internal fun FrameProbe() {
         }
         onDispose {
             handle.dispose()
+            if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
             if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnDrawListener(drawListener)
         }
     }
@@ -46,11 +65,17 @@ internal fun FrameProbe() {
             val written = writes.getAndSet(0)
             if (AppLogRecorder.isRecording && drawn > 20) {
                 AppLogRecorder.i("SI_PROBE", "draws=$drawn writes=$written in 5s, view=${view.width}x${view.height}")
+                AppLogRecorder.i("SI_PROBE", "layouts=${layouts.get()} root=${view.rootView.javaClass.name}")
+                dirty.entries.sortedByDescending { it.value }.take(10).forEach {
+                    AppLogRecorder.i("SI_PROBE", "view x${it.value} ${it.key}")
+                }
                 states.forEach { (state, stack) ->
                     AppLogRecorder.i("SI_PROBE", "${state.toString().take(120)} <- $stack")
                 }
             }
             states.clear()
+            dirty.clear()
+            layouts.set(0)
         }
     }
 }
