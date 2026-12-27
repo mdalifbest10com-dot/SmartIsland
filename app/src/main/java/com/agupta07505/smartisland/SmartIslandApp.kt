@@ -20,6 +20,9 @@ import java.lang.reflect.Method
 class SmartIslandApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // Compose's adaptive refresh rate keeps redrawing the idle overlay; set before any ComposeView exists
+        @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+        run { androidx.compose.ui.ComposeUiFlags.isAdaptiveRefreshRateEnabled = false }
         // A process the system restarted keeps recording from its first line, before settings load
         AppLogRecorder.restore(this)
         DoNotDisturbState.init(this)
