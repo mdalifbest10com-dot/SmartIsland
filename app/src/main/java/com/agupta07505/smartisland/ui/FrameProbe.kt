@@ -45,6 +45,15 @@ internal fun FrameProbe() {
         onDispose { }
     }
 
+    // writes made while composing never reach the global observer, but every apply reports them
+    val applied = remember { ConcurrentHashMap<Any, Int>() }
+    DisposableEffect(Unit) {
+        val handle = Snapshot.registerApplyObserver { changed, _ ->
+            if (AppLogRecorder.isRecording) changed.forEach { applied.merge(it, 1, Int::plus) }
+        }
+        onDispose { handle.dispose() }
+    }
+
     DisposableEffect(view) {
         val layoutListener = ViewTreeObserver.OnGlobalLayoutListener { layouts.incrementAndGet() }
         view.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
@@ -93,11 +102,15 @@ internal fun FrameProbe() {
                     AppLogRecorder.i("SI_PROBE", "recomposed x${it.value} ${it.key}")
                 }
                 AppLogRecorder.i("SI_PROBE", "recompose starts=${starts.getAndSet(0)} names=${recomposed.size}")
+                applied.entries.sortedByDescending { it.value }.take(12).forEach {
+                    AppLogRecorder.i("SI_PROBE", "applied x${it.value} ${it.key.javaClass.simpleName} ${it.key.toString().take(300)}")
+                }
                 states.forEach { (state, stack) ->
                     AppLogRecorder.i("SI_PROBE", "${state.toString().take(120)} <- $stack")
                 }
             }
             states.clear()
+            applied.clear()
             recomposed.clear()
             dirty.clear()
             layouts.set(0)
