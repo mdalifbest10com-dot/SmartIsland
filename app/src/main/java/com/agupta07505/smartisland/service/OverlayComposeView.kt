@@ -45,6 +45,20 @@ internal class OverlayComposeView(
 
     override fun getAccessibilityClassName(): CharSequence = javaClass.name
 
+    // temporary diagnostic: who asks for the next frame
+    private var redrawRequests = 0
+
+    override fun onDescendantInvalidated(child: android.view.View, target: android.view.View) {
+        super.onDescendantInvalidated(child, target)
+        if (com.agupta07505.smartisland.util.AppLogRecorder.isRecording && redrawRequests++ % 250 == 0) {
+            val stack = Throwable().stackTrace.drop(1).take(30)
+                .joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
+            com.agupta07505.smartisland.util.AppLogRecorder.i(
+                "SI_PROBE", "invalidate #$redrawRequests from ${target.javaClass.name} <- $stack"
+            )
+        }
+    }
+
     /** Whether a fullscreen app hides the island: its touches go to [hiddenTouch] and never reach the Compose content. */
     var hiddenNow: () -> Boolean = { false }
     var hiddenTouch: ((MotionEvent) -> Unit)? = null
