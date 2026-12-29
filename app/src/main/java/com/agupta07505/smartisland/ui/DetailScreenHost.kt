@@ -219,6 +219,7 @@ private fun ColumnScope.DetailBody(
         }
         FeatureDetailSection.ColorStudio -> {
             CustomizationsSection(settings = settings, repository = repository)
+            PremiumAnimationCard()
         }
         FeatureDetailSection.GesturesGuide -> {
             GesturesSection(settings = settings, repository = repository)

@@ -148,6 +148,11 @@ internal fun Modifier.islandPillSurface(
             // a white outline would vanish on the light island
             color = if (palette.isLight) Color.Black else Color.White
         )
+        .premiumEdgeGlow { density ->
+            val radiusPx = with(density) { shellRadius().toPx() }
+            if (edgeSide != null) islandShellSideShape(radiusPx, edgeSide.onLeft, edgeSide.flat())
+            else islandShellShape(radiusPx, topRoundness())
+        }
 }
 
 private class ShellLayer(
