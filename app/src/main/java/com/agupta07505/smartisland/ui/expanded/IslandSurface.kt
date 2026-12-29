@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.agupta07505.smartisland.data.SmartIslandSettings
+import com.agupta07505.smartisland.ui.LiquidGlass
+import com.agupta07505.smartisland.ui.liquidGlassSurface
 
 internal val SPLIT_ISLAND_CORNER = 34.dp
 
@@ -79,12 +81,14 @@ internal fun Modifier.islandSurface(
     } else {
         this
     }
-    val brush = expandedGradientBrush(settings, palette)
-    val surfaceColor = expandedSurfaceColor(settings, palette)
+    val brush = expandedGradientBrush(settings, palette)?.takeIf { !LiquidGlass.on }
+    val surfaceColor = LiquidGlass.surfaceColor(expandedSurfaceColor(settings, palette), isCollapsed = false)
+    val effectiveAlpha = LiquidGlass.surfaceAlpha(alpha, isCollapsed = false)
     return shadowed
         .clip(shape)
         .then(
-            if (brush != null) Modifier.background(brush, shape, alpha)
-            else Modifier.background(surfaceColor.copy(alpha = alpha))
+            if (brush != null) Modifier.background(brush, shape, effectiveAlpha)
+            else Modifier.background(surfaceColor.copy(alpha = effectiveAlpha))
         )
+        .liquidGlassSurface(shape = shape, isCollapsed = false)
 }
