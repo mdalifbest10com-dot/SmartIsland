@@ -35,6 +35,7 @@ import com.agupta07505.smartisland.ui.expanded.expandedGradientBrush
 
 internal fun Modifier.islandPillSurface(
     settings: SmartIslandSettings,
+    expanded: Boolean,
     layout: IslandLayout,
     secondary: IslandSecondary,
     pillExit: PillExitState,
@@ -59,7 +60,7 @@ internal fun Modifier.islandPillSurface(
 ): Modifier {
     // Swap's own scale on the shell, so corners can be drawn squeezed back to true circles
     val swapSqueeze: () -> Offset = {
-        if (ui.tapSwapActive && wiring.view.expanded) {
+        if (ui.tapSwapActive && expanded) {
             val open = TwoShellSwap.realOpen(
                 ui.tapSwapOutgoingLayer != null, ui.tapSwapBack, ui.tapSwapP()
             )
@@ -74,14 +75,14 @@ internal fun Modifier.islandPillSurface(
     val splitWidthDp: () -> Float = {
         ui.stepDrag.splitShellWidthDp(
             splitNow = pickerSideBySide,
-            expanded = wiring.view.expanded,
+            expanded = expanded,
             single = layout.singleExpandedWidth.value,
             total = layout.expandedWidth.value,
             own = layout.safeWidth.value
         )
     }
     val layer = ShellLayer(
-        settings, layout, secondary, pillExit, switchScaleAnim, wiring, ui, splitWidthDp,
+        settings, expanded, layout, secondary, pillExit, switchScaleAnim, ui, splitWidthDp,
         edgeCentreDp, edgeMotion, screenWidthDp, shellHidden
     )
     return this
@@ -97,7 +98,7 @@ internal fun Modifier.islandPillSurface(
             } else {
                 val splitH = ui.stepDrag.splitShellHeightDp(
                     splitNow = pickerSideBySide,
-                    expanded = wiring.view.expanded,
+                    expanded = expanded,
                     own = own.value
                 )
                 if (splitH >= 0f) splitH.dp else own
@@ -107,7 +108,7 @@ internal fun Modifier.islandPillSurface(
         .then(
             if (settings.enableShadow && settings.shadowElevation > 0f && !layout.isHiding && !twoIslandsDrawn) {
                 Modifier.shellShadow(
-                    settings, layout, wiring, palette, edgeSide, edgeMotion != null,
+                    settings, expanded, layout, palette, edgeSide, edgeMotion != null,
                     shellRadius, topRoundness, swapSqueeze
                 )
             } else Modifier
@@ -116,14 +117,14 @@ internal fun Modifier.islandPillSurface(
         .then(if (twoIslandsDrawn) Modifier else Modifier.islandShellClip(shellRadius, topRoundness, edgeSide,
             swapSqueeze))
         .then(
-            if (wiring.view.expanded && !pickerSideBySide && reportBounds) {
+            if (expanded && !pickerSideBySide && reportBounds) {
                 Modifier.reportShellBounds(wiring, ui)
             } else Modifier
         )
         .islandShellSurface(
             radius = shellRadius,
             topRoundness = topRoundness,
-            brush = expandedGradientBrush(settings, palette)?.takeIf { wiring.view.expanded },
+            brush = expandedGradientBrush(settings, palette)?.takeIf { expanded },
             color = layout.pillBackgroundColor,
             expandedColor = if (palette.isLight) palette.surface else null,
             expandedFraction = { layout.expandProgress },
@@ -157,11 +158,11 @@ internal fun Modifier.islandPillSurface(
 
 private class ShellLayer(
     val settings: SmartIslandSettings,
+    val expanded: Boolean,
     val layout: IslandLayout,
     val secondary: IslandSecondary,
     val pillExit: PillExitState,
     val switchScaleAnim: Animatable<Float, AnimationVector1D>,
-    val wiring: IslandWiring,
     val ui: IslandInteractionState,
     val splitWidthDp: () -> Float,
     val edgeCentreDp: ((Float) -> Float)?,
@@ -173,7 +174,7 @@ private class ShellLayer(
 private fun GraphicsLayerScope.applyShellLayer(l: ShellLayer) {
     val splitW = l.splitWidthDp()
     val baseX = if (splitW >= 0f) (l.edgeCentreDp?.invoke(splitW) ?: 0f).dp.toPx() else l.layout.animatedXOffset.toPx()
-    val edgeCollapsed = l.edgeMotion != null && !l.wiring.view.expanded
+    val edgeCollapsed = l.edgeMotion != null && !l.expanded
     val edgeNow = if (edgeCollapsed && l.layout.expandProgress <= 0.001f) l.edgeMotion?.invoke() else null
     transformOrigin = if (edgeNow != null) TransformOrigin(edgeNow.originX, 0.5f) else TransformOrigin.Center
     placeShell(l, baseX, edgeCollapsed, edgeNow)
@@ -181,7 +182,7 @@ private fun GraphicsLayerScope.applyShellLayer(l: ShellLayer) {
     // a swipe that would fire if the finger lifted now
     val pullScaleY = scaleForPull(l, edgeCollapsed, edgeNow)
     // a cutout tap: 2 shells trade places (the incoming one grows out of the cutout)
-    if (l.ui.tapSwapActive && l.wiring.view.expanded && !edgeCollapsed) {
+    if (l.ui.tapSwapActive && l.expanded && !edgeCollapsed) {
         val swapP = l.ui.tapSwapP()
         // The real shell is the incoming one and grows out of the cutout (the ghost collapses into it). It stays full
         // size until the outgoing card is parked on the ghost, and once the swap is turned around it holds the outgoing
@@ -208,7 +209,7 @@ private fun GraphicsLayerScope.placeShell(
     edgeCollapsed: Boolean,
     edgeNow: EdgePillMotion?
 ) {
-    val pillLeanPx = if (!l.wiring.view.expanded && !edgeCollapsed) {
+    val pillLeanPx = if (!l.expanded && !edgeCollapsed) {
         // Keep the lean on screen and the same both ways (a side camera pins the pill near the edge)
         pillLeanWithinScreenDp(
             l.ui.pillDragOffsetX / density, l.layout.collapsedMainLeft.value, l.settings.width, l.screenWidthDp
@@ -229,7 +230,7 @@ private fun GraphicsLayerScope.swellForSecondary(l: ShellLayer) {
         layout.safeWidth.value,
         secondary.anims.bubbleWidth.value.value
     )
-    if (!l.wiring.view.expanded && l.settings.mergeStyleKind() == MergeStyle.BUBBLE) {
+    if (!l.expanded && l.settings.mergeStyleKind() == MergeStyle.BUBBLE) {
         // landscape: the pill fades while it slides out and in (pillAlpha)
         val still = secondary.merge.idleCloseMerge
         scaleX = if (still) 1f else mergePillScaleX(mergeNow, contactNow, layout.safeWidth.value)
@@ -258,7 +259,7 @@ private fun GraphicsLayerScope.scaleForPull(
         scaleX = edgeNow?.scaleX ?: 1f
         scaleY = edgeNow?.scaleY ?: 1f
         pullScaleY = 1f
-    } else if (!l.wiring.view.expanded) {
+    } else if (!l.expanded) {
         val armSwell = 1f + 0.04f * ui.pillArm.value - PILL_DEAD_SHRINK * ui.deadZone.value * deadWeight
         scaleX *= armSwell * SwipeDownPull.pillScaleX(pull)
         pullScaleY = SwipeDownPull.pillScaleY(pull)
@@ -285,8 +286,8 @@ private fun GraphicsLayerScope.scaleForPull(
 
 private fun Modifier.shellShadow(
     settings: SmartIslandSettings,
+    expanded: Boolean,
     layout: IslandLayout,
-    wiring: IslandWiring,
     palette: IslandPalette,
     edgeSide: ShellSide?,
     isEdgeLayout: Boolean,
@@ -294,7 +295,7 @@ private fun Modifier.shellShadow(
     topRoundness: () -> Float,
     swapSqueeze: () -> Offset
 ): Modifier {
-    val activeMainShadow = if (wiring.view.expanded) {
+    val activeMainShadow = if (expanded) {
         (settings.shadowElevation * 1.5f * palette.shadowScale).dp
     } else {
         settings.shadowElevation.dp

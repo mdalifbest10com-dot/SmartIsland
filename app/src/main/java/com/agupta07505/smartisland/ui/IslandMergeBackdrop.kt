@@ -37,17 +37,17 @@ import com.agupta07505.smartisland.util.SystemAnimScale
 @Composable
 internal fun MergeBubbleBackdrop(
     settings: SmartIslandSettings,
+    expanded: Boolean,
     layout: IslandLayout,
     secondary: IslandSecondary,
     pillExit: PillExitState,
     switchScaleAnim: Animatable<Float, AnimationVector1D>,
     cornerLockY: () -> Dp,
-    wiring: IslandWiring,
     ui: IslandInteractionState,
     screenWidthDp: Float = 0f
 ) {
     val density = LocalDensity.current
-    if (!settings.enableNotchMode && secondary.shown.mergeBackdrop.value && !wiring.view.expanded &&
+    if (!settings.enableNotchMode && secondary.shown.mergeBackdrop.value && !expanded &&
         secondary.cards.secondaryNotification != null &&
         settings.mergeStyleKind() == MergeStyle.BUBBLE
     ) {
@@ -80,7 +80,7 @@ internal fun MergeBubbleBackdrop(
                     // Landscape exit: the secondary rides along with the pill (same slide and fade)
                     alpha = secondary.anims.secondaryAlpha.value * mergeBubbleAlpha(merge) * pillExit.pillAlpha()
                     translationX = towardPill * offsetPx + pillExit.slideXDp().dp.toPx() +
-                        secondaryLeanPx(ui, layout, secondary, settings, wiring.view.expanded, screenWidthDp,
+                        secondaryLeanPx(ui, layout, secondary, settings, expanded, screenWidthDp,
                             this.density)
                     translationY = pillExit.slideYDp().dp.toPx()
                 }

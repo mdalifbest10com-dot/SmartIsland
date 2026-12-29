@@ -451,8 +451,8 @@ fun IslandOverlayView(
         }
     }
     val hidePresence: () -> Float = {
-        val hiding = if (layoutState.value.sinks) {
-            minOf(layoutState.value.hidingAlpha, if (edgeStyle) edgeFade.value else 1f)
+        val hiding = if (layout.sinks) {
+            minOf(layout.hidingAlpha, if (edgeStyle) edgeFade.value else 1f)
         } else 1f
         minOf(hiding, fullscreenPresence.value)
     }
@@ -490,8 +490,8 @@ fun IslandOverlayView(
             val cornerLockY: () -> Dp =
                 { if (isLandscape && !settings.enableNotchMode) layout.collapsedTopShift - layout.topShift else 0.dp }
 
-            if (!edgeLayoutOn) MergeBubbleBackdrop(settings, layout, secondary, pillExit, switchScaleAnim, cornerLockY,
-                wiring, ui, screenWidth.value)
+            if (!edgeLayoutOn) MergeBubbleBackdrop(settings, expanded, layout, secondary, pillExit, switchScaleAnim, cornerLockY,
+                ui, screenWidth.value)
 
             val palette = LocalIslandPalette.current
             val shellOpacity = rememberShellOpacity(
@@ -547,12 +547,12 @@ fun IslandOverlayView(
                     .graphicsLayer { alpha = if ((ui.widgetIslandCovers() && !expanded)
                         || (edgeStyle
                         && (edgePillOwnsSurface || EdgePulseOwnership.ownsSurface(edge.pulseOwnsSurface.value, expanded)))) 0f else edgeShellAlpha.value * (if (edgeLayoutOn) EdgePillRules.exitAlpha(edgePresence.value) else 1f) }
-                    .islandPillSurface(layoutSettings.forCard(mediaShell), layout, secondary, pillExit, switchScaleAnim,
+                    .islandPillSurface(layoutSettings.forCard(mediaShell), expanded, layout, secondary, pillExit, switchScaleAnim,
                         wiring, ui, topRoundness, pickerSideBySide, twoIslandsDrawn, { mediaShellOpacity.value },
                         reportBounds = surfaceBack, shellHidden = { closingOntoIdle() || FaceIdShell.covering },
                         palette = palette, edgeSide = edgeShellSide, edgeCentreDp = edgeCentreDp,
                         edgeMotion = edgeShellMotion, screenWidthDp = screenWidth.value,
-                        shellRadius = { swapShellRadius(ui.swapRealOpenOrNull(wiring.view.expanded) ?: 1f) })
+                        shellRadius = { swapShellRadius(ui.swapRealOpenOrNull(expanded) ?: 1f) })
                     .islandMainGestures(
                         settings = settings,
                         isInputActive = isInputActive,
@@ -640,7 +640,7 @@ fun IslandOverlayView(
             }
 
             if (!edgeLayoutOn) {
-                SecondaryBubble(settings, layout, secondary, pillExit, switchScaleAnim, cornerLockY,
+                SecondaryBubble(settings, expanded, siblingPickerOpen, layout, secondary, pillExit, switchScaleAnim, cornerLockY,
                     cutoutNotifications, selectFromPill, wiring, ui, screenWidth.value)
             }
             WidgetIslandLayer(
@@ -675,7 +675,7 @@ fun IslandOverlayView(
                 bandActive = portraitCenterTapIsIdleControl(isLandscape, settings.enableNotchMode,
                     notifications.isNotEmpty()) && !pickerSideBySide,
                 isLandscape = isLandscape,
-                onHold = wiring.actions.pulse.touch,
+                onHold = { held -> wiring.actions.pulse.touch(held) },
                 onBandTap = {
                     ui.touch()
                     routeIslandTap(ui, wiring, scope, TapZone.CameraBand)

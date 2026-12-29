@@ -159,7 +159,7 @@ internal fun BoxScope.EdgePillOverlay(
         animSpeed = animSpeedNow,
         ui = ui,
         modifier = Modifier.align(Alignment.TopStart),
-        onHold = wiring.actions.pulse.touch,
+        onHold = { held -> wiring.actions.pulse.touch(held) },
         onTap = onOverCardTap
     )
 }

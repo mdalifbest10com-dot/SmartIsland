@@ -252,6 +252,8 @@ private fun SecondaryBubbleFace(
 @Composable
 internal fun SecondaryBubble(
     settings: SmartIslandSettings,
+    expanded: Boolean,
+    siblingPickerOpen: Boolean,
     layout: IslandLayout,
     secondary: IslandSecondary,
     pillExit: PillExitState,
@@ -279,7 +281,7 @@ internal fun SecondaryBubble(
         val bubbleIndex = secondary.cards.secondaryIndex
         // The outline is built where it is drawn (graphicsLayer blocks below)
         val bubbleShape: () -> Shape = {
-            val merging = bubbleMerge && !wiring.view.expanded
+            val merging = bubbleMerge && !expanded
             if (settings.enableNotchMode && !merging) {
                 notchCutoutShape(secondary.anims.bubbleCorner.value, layout.circleSize, secondary.secondaryPillProgress)
             } else bubbleMergeShape(
@@ -292,7 +294,7 @@ internal fun SecondaryBubble(
             )
         }
         val bubbleIconAlpha: () -> Float = {
-            if (bubbleMerge && !wiring.view.expanded) {
+            if (bubbleMerge && !expanded) {
                 val distDp = (layout.animatedXOffset - secondary.offsets.state.value).value
                 mergeIconAlpha(
                     secondary.merge.anim.value,
@@ -302,7 +304,7 @@ internal fun SecondaryBubble(
         }
         Box(
             modifier = Modifier
-                .zIndex(if (secondaryBehindPill(bubbleMerge, wiring.view.expanded, settings.enableNotchMode)) -1f else 0f)
+                .zIndex(if (secondaryBehindPill(bubbleMerge, expanded, settings.enableNotchMode)) -1f else 0f)
                 .absoluteOffset {
                     IntOffset(
                         secondary.offsets.state.value.roundToPx(),
@@ -336,8 +338,8 @@ internal fun SecondaryBubble(
                 }
                 .background(layout.pillBackgroundColor.copy(alpha = settings.opacity))
                 // HyperOS 3 bubble swipe: swipe inward toward main pill to swap, outward to dismiss
-                .pointerInput(bubbleNotification.key, bubbleIndex, wiring.view.expanded, swipeThresholdPx) {
-                    if (wiring.view.expanded || secondary.cards.sameAppCompanion) return@pointerInput
+                .pointerInput(bubbleNotification.key, bubbleIndex, expanded, swipeThresholdPx) {
+                    if (expanded || secondary.cards.sameAppCompanion) return@pointerInput
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         var totalDx = 0f
@@ -374,7 +376,7 @@ internal fun SecondaryBubble(
                 .cutoutTapOnDown(
                     guard = downTap,
                     enabled = {
-                        wiring.view.expanded && !ui.tapSwapActive && !secondary.shown.cornerPill.value &&
+                        expanded && !ui.tapSwapActive && !secondary.shown.cornerPill.value &&
                             !secondary.cards.sameAppCompanion && secondary.cards.secondaryIndex >= 0
                     }
                 ) {
@@ -391,7 +393,7 @@ internal fun SecondaryBubble(
             contentAlignment = Alignment.Center
         ) {
             if (secondary.cards.sameAppCompanion) {
-                SiblingPickerLines(open = wiring.view.siblingPickerOpen)
+                SiblingPickerLines(open = siblingPickerOpen)
             } else if (secondary.cards.secondaryNotification != null) {
                 SecondaryBubbleFace(
                     secondary.cards.secondaryNotification, settings, layout, secondary, ui, sideCamera, landscape,
