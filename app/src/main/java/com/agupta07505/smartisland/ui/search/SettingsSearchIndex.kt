@@ -474,6 +474,12 @@ private fun SearchIndexBuilder.addTimingEntries() {
 }
 
 private fun SearchIndexBuilder.addColorEntries() {
+    val islandTheme = detail(FeatureDetailSection.IslandTheme)
+    add(
+        "island_theme.screen", "Island Theme", islandTheme, "Island Theme", Icons.Rounded.Palette,
+        "Liquid Glass look, blur type, depth effect, rim light and presets for the island pill, bubbles and cards.",
+        listOf("liquid glass", "glass", "island theme", "blur type", "depth", "frosted", "obsidian", "aurora", "rim")
+    )
     val color = detail(FeatureDetailSection.ColorStudio)
     add(
         "color.screen", colorScreen, color, colorScreen, Icons.Rounded.Palette, str(R.string.card_color_studio_desc),
