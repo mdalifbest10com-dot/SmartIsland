@@ -46,7 +46,7 @@ import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -181,7 +181,7 @@ private fun AppearanceGroup(
         GroupRowDivider()
 
         val glassCtx = LocalContext.current
-        remember(glassCtx) { LiquidGlass.loadOnce(glassCtx) }
+        LaunchedEffect(glassCtx) { LiquidGlass.loadOnce(glassCtx) }
         ClickableRowItem(
             label = "Island Theme",
             infoDescription = "Customize the Liquid Glass look, blur type, depth effect, rim light and presets for the island pill, bubbles and cards.",
