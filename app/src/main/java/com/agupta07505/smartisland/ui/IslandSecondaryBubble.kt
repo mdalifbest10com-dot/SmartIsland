@@ -336,7 +336,11 @@ internal fun SecondaryBubble(
                 .onGloballyPositioned { coords ->
                     if (!ui.tapSwapActive) cutoutBounds[0] = coords.boundsInWindow()
                 }
-                .background(layout.pillBackgroundColor.copy(alpha = settings.opacity))
+                .background(
+                    LiquidGlass.surfaceColor(layout.pillBackgroundColor, isCollapsed = true)
+                        .copy(alpha = LiquidGlass.surfaceAlpha(settings.opacity, isCollapsed = true))
+                )
+                .liquidGlassSurface(isCollapsed = true) { bubbleShape() }
                 // HyperOS 3 bubble swipe: swipe inward toward main pill to swap, outward to dismiss
                 .pointerInput(bubbleNotification.key, bubbleIndex, expanded, swipeThresholdPx) {
                     if (expanded || secondary.cards.sameAppCompanion) return@pointerInput
@@ -464,7 +468,15 @@ internal fun PickerGlideBubble(
                     )
                     clip = true
                 }
-                .background(layout.pillBackgroundColor.copy(alpha = settings.opacity)),
+                .background(
+                    LiquidGlass.surfaceColor(layout.pillBackgroundColor, isCollapsed = true)
+                        .copy(alpha = LiquidGlass.surfaceAlpha(settings.opacity, isCollapsed = true))
+                )
+                .liquidGlassSurface(isCollapsed = true) {
+                    pickerGlideShape(
+                        widen.value, layout.circleSize, settings.cornerRadius.dp, settings.enableNotchMode
+                    )
+                },
             contentAlignment = Alignment.Center
         ) {
             Box(

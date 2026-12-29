@@ -84,7 +84,12 @@ internal fun CornerPill(
                 .graphicsLayer { applyCornerPillLayer(layout, secondary, ui) }
                 .onGloballyPositioned { coords -> if (!ui.tapSwapActive) cornerBounds[0] = coords.boundsInWindow() }
                 .clip(cornerPillShape)
-                .background(layout.pillBackgroundColor.copy(alpha = settings.opacity), cornerPillShape)
+                .background(
+                    LiquidGlass.surfaceColor(layout.pillBackgroundColor, isCollapsed = true)
+                        .copy(alpha = LiquidGlass.surfaceAlpha(settings.opacity, isCollapsed = true)),
+                    cornerPillShape
+                )
+                .liquidGlassSurface(shape = cornerPillShape, isCollapsed = true)
                 .pointerInput(displayMetrics.density) {
                     awaitEachGesture {
                         cornerPillGesture(

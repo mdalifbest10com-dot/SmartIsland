@@ -124,14 +124,19 @@ internal fun Modifier.islandPillSurface(
         .islandShellSurface(
             radius = shellRadius,
             topRoundness = topRoundness,
-            brush = expandedGradientBrush(settings, palette)?.takeIf { expanded },
-            color = layout.pillBackgroundColor,
-            expandedColor = if (palette.isLight) palette.surface else null,
+            brush = expandedGradientBrush(settings, palette)?.takeIf { expanded && !LiquidGlass.on },
+            color = LiquidGlass.surfaceColor(layout.pillBackgroundColor, isCollapsed = !expanded),
+            expandedColor = if (palette.isLight && !LiquidGlass.on) palette.surface else null,
             expandedFraction = { layout.expandProgress },
-            alpha = { shellOpacity() * layout.singleSurfaceAlpha },
+            alpha = { LiquidGlass.surfaceAlpha(shellOpacity(), isCollapsed = !expanded) * layout.singleSurfaceAlpha },
             side = edgeSide,
             squeeze = swapSqueeze
         )
+        .liquidGlassSurface(isCollapsed = !expanded) { density ->
+            val radiusPx = with(density) { shellRadius().toPx() }
+            if (edgeSide != null) islandShellSideShape(radiusPx, edgeSide.onLeft, edgeSide.flat())
+            else islandShellShape(radiusPx, topRoundness())
+        }
         .holdGlowOutline(
             shape = {
                 if (edgeSide != null) islandShellSideShape(shellRadius().toPx(), edgeSide.onLeft, edgeSide.flat())

@@ -86,7 +86,11 @@ internal fun TertiaryPill(
                     if (!ui.tapSwapActive) cutoutBounds[0] = coords.boundsInWindow()
                 }
                 .clip(pillShape)
-                .background(layout.pillBackgroundColor.copy(alpha = settings.opacity))
+                .background(
+                    LiquidGlass.surfaceColor(layout.pillBackgroundColor, isCollapsed = true)
+                        .copy(alpha = LiquidGlass.surfaceAlpha(settings.opacity, isCollapsed = true))
+                )
+                .liquidGlassSurface(shape = pillShape, isCollapsed = true)
                 .cutoutTapOnDown(
                     guard = downTap,
                     enabled = { wiring.view.expanded && !ui.tapSwapActive && secondary.cards.tertiaryIndex >= 0 }

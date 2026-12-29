@@ -130,6 +130,7 @@ internal enum class FeatureDetailSection {
     AppShortcuts,
     NotificationHistory,
     ColorStudio,
+    IslandTheme,
     GesturesGuide,
     PermissionsCenter,
     BackupRestore,

@@ -127,6 +127,7 @@ private fun DetailHeader(
         FeatureDetailSection.AppShortcuts -> stringResource(R.string.detail_title_app_shortcuts)
         FeatureDetailSection.NotificationHistory -> stringResource(R.string.detail_title_notification_history)
         FeatureDetailSection.ColorStudio -> stringResource(R.string.detail_title_color_studio)
+        FeatureDetailSection.IslandTheme -> "Island Theme"
         FeatureDetailSection.GesturesGuide -> stringResource(R.string.detail_title_gestures_guide)
         FeatureDetailSection.PermissionsCenter -> stringResource(R.string.detail_title_permissions_center)
         FeatureDetailSection.BackupRestore -> stringResource(R.string.detail_title_backup_restore)
@@ -220,6 +221,9 @@ private fun ColumnScope.DetailBody(
         FeatureDetailSection.ColorStudio -> {
             CustomizationsSection(settings = settings, repository = repository)
             PremiumAnimationCard()
+        }
+        FeatureDetailSection.IslandTheme -> {
+            IslandThemeScreen()
         }
         FeatureDetailSection.GesturesGuide -> {
             GesturesSection(settings = settings, repository = repository)
