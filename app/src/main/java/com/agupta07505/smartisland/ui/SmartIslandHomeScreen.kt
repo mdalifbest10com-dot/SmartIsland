@@ -131,6 +131,7 @@ internal enum class FeatureDetailSection {
     NotificationHistory,
     ColorStudio,
     IslandTheme,
+    HyperLab,
     GesturesGuide,
     PermissionsCenter,
     BackupRestore,

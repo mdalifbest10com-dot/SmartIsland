@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
@@ -66,6 +67,7 @@ import com.agupta07505.smartisland.ui.sections.IslandFontMixSection
 import com.agupta07505.smartisland.ui.sections.IslandFontPicker
 import com.agupta07505.smartisland.ui.sections.shizukuReadiness
 import com.agupta07505.smartisland.ui.sections.statusBarStateLabel
+import com.agupta07505.smartisland.ui.hyperlab.HyperLab
 import com.agupta07505.smartisland.util.StatusBarReapplier
 
 @Composable
@@ -104,6 +106,7 @@ internal fun SettingsOverviewSection(
                 onPick = onSearchPick
             )
         } else {
+            HyperLabGroup(onNavigateTo = onNavigateTo)
             AppearanceGroup(
                 settings = settings,
                 onThemeModeChange = onThemeModeChange,
@@ -526,5 +529,22 @@ private fun ThemePresetStrip(
                 )
             }
         }
+    }
+}
+@Composable
+private fun HyperLabGroup(
+    onNavigateTo: (FeatureDetailSection) -> Unit
+) {
+    val ctx = LocalContext.current
+    LaunchedEffect(ctx) { HyperLab.loadOnce(ctx) }
+    SettingsCategoryGroup(title = "Hyper Lab") {
+        ClickableRowItem(
+            label = "Hyper Lab",
+            infoDescription = "Separate sector for glass styles, outline controls, dynamic colors, card templates, smart rules, text expressions, and lockscreen privacy.",
+            icon = Icons.Rounded.Science,
+            iconTint = HyperLab.accentColor(),
+            value = HyperLab.statusLabel(),
+            onClick = { onNavigateTo(FeatureDetailSection.HyperLab) }
+        )
     }
 }

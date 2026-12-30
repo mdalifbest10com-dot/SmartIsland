@@ -47,6 +47,7 @@ import com.agupta07505.smartisland.data.SmartIslandSettings
 import com.agupta07505.smartisland.data.SmartIslandSettingsRepository
 import com.agupta07505.smartisland.service.SmartIslandNotificationListenerService
 import com.agupta07505.smartisland.ui.glass.LocalLiquidGlass
+import com.agupta07505.smartisland.ui.hyperlab.HyperLabScreen
 import com.agupta07505.smartisland.ui.search.searchAnchor
 import com.agupta07505.smartisland.ui.sections.AboutSection
 import com.agupta07505.smartisland.ui.sections.AppShortcutsSection
@@ -128,6 +129,7 @@ private fun DetailHeader(
         FeatureDetailSection.NotificationHistory -> stringResource(R.string.detail_title_notification_history)
         FeatureDetailSection.ColorStudio -> stringResource(R.string.detail_title_color_studio)
         FeatureDetailSection.IslandTheme -> "Island Theme"
+        FeatureDetailSection.HyperLab -> "Hyper Lab"
         FeatureDetailSection.GesturesGuide -> stringResource(R.string.detail_title_gestures_guide)
         FeatureDetailSection.PermissionsCenter -> stringResource(R.string.detail_title_permissions_center)
         FeatureDetailSection.BackupRestore -> stringResource(R.string.detail_title_backup_restore)
@@ -224,6 +226,9 @@ private fun ColumnScope.DetailBody(
         }
         FeatureDetailSection.IslandTheme -> {
             IslandThemeScreen()
+        }
+        FeatureDetailSection.HyperLab -> {
+            HyperLabScreen()
         }
         FeatureDetailSection.GesturesGuide -> {
             GesturesSection(settings = settings, repository = repository)
