@@ -14,9 +14,11 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 object CollapseMotion {
-    const val STIFFNESS = 300f
+    // Tuned to match HyperOS Folme-style snappy spring physics (smooth settle on 60/90/120Hz)
+    const val STIFFNESS = 390f
 
-    const val WIDTH_DAMPING = 0.72f
+    // Crisp low-overshoot damping (0.82) for elastic yet wobble-free HyperIsland motion
+    const val WIDTH_DAMPING = 0.82f
 
     const val SETTLE_DAMPING = 1f
 
