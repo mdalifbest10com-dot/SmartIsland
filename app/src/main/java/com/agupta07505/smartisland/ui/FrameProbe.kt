@@ -1,3 +1,10 @@
+/*
+ * Smart Island (2026)
+ * © Animesh Gupta — github.com/agupta07505
+ * Licensed under the GNU GPL v3 License
+ * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
+ */
+
 package com.agupta07505.smartisland.ui
 
 import android.view.View
@@ -6,6 +13,7 @@ import android.view.ViewTreeObserver
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalView
@@ -16,6 +24,8 @@ import kotlinx.coroutines.delay
 
 private val recomposed = ConcurrentHashMap<String, Int>()
 private val starts = AtomicInteger()
+private val paramChanges = ConcurrentHashMap<String, Int>()
+private val prevInputs = HashMap<String, Any?>()
 
 /** Names every composable that runs again, with its file and line. */
 @OptIn(androidx.compose.runtime.InternalComposeTracingApi::class)
@@ -28,16 +38,36 @@ private object RecomposeTracer : androidx.compose.runtime.CompositionTracer {
     override fun traceEventEnd() = Unit
 }
 
-/** Temporary diagnostic: logs how often the overlay draws and which state keeps changing. */
+/** Records which IslandOverlayView inputs changed between recompositions while Record App Logs is on. */
+@Composable
+internal fun ProbeOverlayInputs(inputs: List<Pair<String, Any?>>) {
+    SideEffect {
+        if (!AppLogRecorder.isRecording) return@SideEffect
+        if (prevInputs.isEmpty()) {
+            inputs.forEach { (name, value) -> prevInputs[name] = value }
+            return@SideEffect
+        }
+        for ((name, value) in inputs) {
+            val old = prevInputs[name]
+            val changed = if (old === value) false else old != value
+            if (changed) {
+                paramChanges.merge(name, 1, Int::plus)
+            }
+            prevInputs[name] = value
+        }
+    }
+}
+
+/** Temporary diagnostic: logs how often the overlay draws, which inputs change, and which state keeps writing. */
 @Composable
 internal fun FrameProbe() {
     val view = LocalView.current
     val draws = remember { AtomicInteger() }
     val writes = remember { AtomicInteger() }
     val states = remember { ConcurrentHashMap<Any, String>() }
-
     val dirty = remember { ConcurrentHashMap<String, Int>() }
     val layouts = remember { AtomicInteger() }
+    val applied = remember { ConcurrentHashMap<Any, Int>() }
 
     @OptIn(androidx.compose.runtime.InternalComposeTracingApi::class)
     DisposableEffect(Unit) {
@@ -45,8 +75,6 @@ internal fun FrameProbe() {
         onDispose { }
     }
 
-    // writes made while composing never reach the global observer, but every apply reports them
-    val applied = remember { ConcurrentHashMap<Any, Int>() }
     DisposableEffect(Unit) {
         val handle = Snapshot.registerApplyObserver { changed, _ ->
             if (AppLogRecorder.isRecording) changed.forEach { applied.merge(it, 1, Int::plus) }
@@ -67,16 +95,16 @@ internal fun FrameProbe() {
         }
         val drawListener = ViewTreeObserver.OnDrawListener {
             draws.incrementAndGet()
-            scan(view.rootView, 0)
+            if (AppLogRecorder.isRecording) scan(view.rootView, 0)
         }
         view.viewTreeObserver.addOnDrawListener(drawListener)
         val handle = Snapshot.registerGlobalWriteObserver { state ->
             writes.incrementAndGet()
-            if (states.size < 12 && !states.containsKey(state)) {
+            if (AppLogRecorder.isRecording && states.size < 20 && !states.containsKey(state)) {
                 states[state] = Throwable().stackTrace
                     .filterNot { it.className.startsWith("androidx.compose.runtime.snapshots") }
                     .filterNot { it.className.contains("FrameProbe") }
-                    .take(14)
+                    .take(16)
                     .joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
             }
         }
@@ -95,23 +123,31 @@ internal fun FrameProbe() {
             if (AppLogRecorder.isRecording && drawn > 20) {
                 AppLogRecorder.i("SI_PROBE", "draws=$drawn writes=$written in 5s, view=${view.width}x${view.height}")
                 AppLogRecorder.i("SI_PROBE", "layouts=${layouts.get()} root=${view.rootView.javaClass.name}")
-                dirty.entries.sortedByDescending { it.value }.take(10).forEach {
+                if (paramChanges.isEmpty()) {
+                    AppLogRecorder.i("SI_PROBE", "overlayInputChanges=NONE (self-invalidation or internal state!)")
+                } else {
+                    paramChanges.entries.sortedByDescending { it.value }.forEach {
+                        AppLogRecorder.i("SI_PROBE", "inputChanged x${it.value} ${it.key}")
+                    }
+                }
+                dirty.entries.sortedByDescending { it.value }.take(8).forEach {
                     AppLogRecorder.i("SI_PROBE", "view x${it.value} ${it.key}")
                 }
-                recomposed.entries.sortedByDescending { it.value }.take(45).forEach {
+                recomposed.entries.sortedByDescending { it.value }.take(40).forEach {
                     AppLogRecorder.i("SI_PROBE", "recomposed x${it.value} ${it.key}")
                 }
                 AppLogRecorder.i("SI_PROBE", "recompose starts=${starts.getAndSet(0)} names=${recomposed.size}")
-                applied.entries.sortedByDescending { it.value }.take(12).forEach {
+                applied.entries.sortedByDescending { it.value }.take(15).forEach {
                     AppLogRecorder.i("SI_PROBE", "applied x${it.value} ${it.key.javaClass.simpleName} ${it.key.toString().take(300)}")
                 }
                 states.forEach { (state, stack) ->
-                    AppLogRecorder.i("SI_PROBE", "${state.toString().take(120)} <- $stack")
+                    AppLogRecorder.i("SI_PROBE", "write ${state.toString().take(120)} <- $stack")
                 }
             }
             states.clear()
             applied.clear()
             recomposed.clear()
+            paramChanges.clear()
             dirty.clear()
             layouts.set(0)
         }
