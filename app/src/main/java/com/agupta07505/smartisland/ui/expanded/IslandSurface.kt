@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.agupta07505.smartisland.data.SmartIslandSettings
 import com.agupta07505.smartisland.ui.LiquidGlass
+import com.agupta07505.smartisland.ui.hyperlab.hyperLabOutline
 import com.agupta07505.smartisland.ui.liquidGlassSurface
 
 internal val SPLIT_ISLAND_CORNER = 34.dp
@@ -91,4 +92,5 @@ internal fun Modifier.islandSurface(
             else Modifier.background(surfaceColor.copy(alpha = effectiveAlpha))
         )
         .liquidGlassSurface(shape = shape, isCollapsed = false)
+        .hyperLabOutline(shape = shape)
 }
