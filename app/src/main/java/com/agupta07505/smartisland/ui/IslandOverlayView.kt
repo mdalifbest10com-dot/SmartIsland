@@ -157,40 +157,6 @@ fun IslandOverlayView(
     pulseRedacted: Boolean = false,
     onAutoHiddenChange: (Boolean) -> Unit = {}
 ) {
-    FrameProbe()
-    ProbeOverlayInputs(
-        listOf(
-            "settings" to settings,
-            "expanded" to expanded,
-            "notifications" to notifications.size,
-            "selectedIndex" to selectedIndex,
-            "statusBarHeight" to statusBarHeight,
-            "pillHidden" to pillHidden,
-            "fullscreenHidden" to fullscreenHidden,
-            "hasIdleStoredCards" to hasIdleStoredCards,
-            "idleClosing" to idleClosing,
-            "idleLeaving" to idleLeaving,
-            "appsLauncherOpen" to appsLauncherOpen,
-            "widgetIslandOpen" to widgetIslandOpen,
-            "widgetIslandSnap" to widgetIslandSnap,
-            "collapsedPulse" to collapsedPulse,
-            "pulseDriven" to pulseDriven,
-            "pulseRedacted" to pulseRedacted,
-            "landscapeDot" to landscapeDot,
-            "edgeCamera" to edgeCamera,
-            "widgetPill" to widgetPill,
-            "isFullWidth" to isFullWidth,
-            "isInputActive" to isInputActive,
-            "siblingPickerOpen" to siblingPickerOpen,
-            "readingExpandedText" to readingExpandedText,
-            "textSelecting" to textSelecting,
-            "idleWidgetsSuppressed" to idleWidgetsSuppressed,
-            "tickPillHold" to tickPillHold,
-            "autoExpanded" to autoExpanded,
-            "autoCollapsePinned" to autoCollapsePinned,
-            "pickerOnLeft" to pickerOnLeft
-        )
-    )
     val safeIndex = selectedIndex.coerceIn(0, (notifications.size - 1).coerceAtLeast(0))
     val scope = rememberCoroutineScope()
     val ui = remember { IslandInteractionState() }
