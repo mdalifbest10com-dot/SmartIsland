@@ -189,7 +189,7 @@ class SwapBurstTest {
         assertTrue(boost <= SwapBurst.MAX_BOOST)
 
         assertEquals(SwapBurst.MAX_BOOST, burst(0, 40).boostAt(40), 0.0001f)
-        assertEquals(620f / 300f, SwapBurst.MAX_BOOST, 0.0001f)
+        assertEquals(620f / CollapseMotion.STIFFNESS, SwapBurst.MAX_BOOST, 0.0001f)
 
         val expired = burst(0, 150, 300)
         assertTrue(expired.boostAt(300) > 1.5f)
@@ -238,7 +238,7 @@ class SwapBurstTest {
 
         // 620 settles in about 190 ms, 11 frames at 60 fps
         assertTrue(SwapClock.MAX_BOOSTED_STIFFNESS > 620f)
-        assertEquals(620f, SwapClock.boosted(300f, SwapBurst.MAX_BOOST), 0.5f)
+        assertEquals(620f, SwapClock.boosted(CollapseMotion.STIFFNESS, SwapBurst.MAX_BOOST), 0.5f)
     }
 }
 
