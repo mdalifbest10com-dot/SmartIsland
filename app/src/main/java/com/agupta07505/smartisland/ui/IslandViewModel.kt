@@ -562,11 +562,12 @@ class IslandViewModel(
                     }
                     selectedIndex.update { currentSelected ->
                         when {
-                            // collapsed: keep user-swapped card when both were Live or both Regular, else top-priority
+                            // collapsed: keep user-swapped card when both were Live or both Regular, else Live over Regular
                             (orderChanged || recorderEnded) && !expanded.value -> {
                                 val pinnedIdx = pinnedCollapsedKey?.let { keys.indexOf(it) }?.takeIf { it >= 0 }
                                 if (pinnedIdx == null) pinnedCollapsedKey = null
-                                pinnedIdx ?: 0
+                                val liveIdx = list.indexOfFirst { isLiveMode(it.mode) }.takeIf { it >= 0 }
+                                pinnedIdx ?: liveIdx ?: 0
                             }
                             // auto-expand picked a card of this very list: keep it
                             pendingIndex != null -> pendingIndex
@@ -844,11 +845,13 @@ class IslandViewModel(
                         expandedMedia.value = null
                         replyDrafts.resume.value = null
                         pendingSelectKey = null
+                        val currentList = visibleNotifications.value
                         val pinnedIdx = pinnedCollapsedKey?.let { key ->
-                            visibleNotifications.value.indexOfFirst { it.key == key }
+                            currentList.indexOfFirst { it.key == key }
                         }?.takeIf { it >= 0 }
                         if (pinnedIdx == null) pinnedCollapsedKey = null
-                        selectedIndex.value = pinnedIdx ?: 0
+                        val liveIdx = currentList.indexOfFirst { isLiveMode(it.mode) }.takeIf { it >= 0 }
+                        selectedIndex.value = pinnedIdx ?: liveIdx ?: 0
                     }
                 }
             }
@@ -1238,8 +1241,10 @@ class IslandViewModel(
             }
             delay(40)
         }
-        val index = visibleNotifications.value.indexOfFirst { it.key == target.key }
+        val list = visibleNotifications.value
+        val index = list.indexOfFirst { it.key == target.key }
         if (index < 0) return false
+        updatePinnedSwap(list.getOrNull(selectedIndex.value), list[index])
         selectByUser(index)
         resetAutoCollapseTimer()
         return true
@@ -1258,6 +1263,7 @@ class IslandViewModel(
         val group = appGroupKey(full[fullIndex])
         val index = shown.indexOfFirst { appGroupKey(it) == group }
         if (index >= 0) {
+            updatePinnedSwap(shown.getOrNull(selectedIndex.value), shown[index])
             selectByUser(index)
             resetAutoCollapseTimer()
             return true
