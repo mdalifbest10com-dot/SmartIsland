@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.Shield
@@ -479,6 +480,12 @@ private fun SearchIndexBuilder.addColorEntries() {
         "island_theme.screen", "Island Theme", islandTheme, "Island Theme", Icons.Rounded.Palette,
         "Liquid Glass look, blur type, depth effect, rim light and presets for the island pill, bubbles and cards.",
         listOf("liquid glass", "glass", "island theme", "blur type", "depth", "frosted", "obsidian", "aurora", "rim")
+    )
+    val hyperLab = detail(FeatureDetailSection.HyperLab)
+    add(
+        "hyper_lab.screen", "Hyper Lab", hyperLab, "Hyper Lab", Icons.Rounded.Science,
+        "HyperIsland-inspired glass styles, outlines, accent presets, expanded card templates, context rules, and privacy options.",
+        listOf("hyper lab", "hyperisland", "glass", "outline", "accent", "template", "dnd", "fullscreen", "landscape", "otp", "lockscreen")
     )
     val color = detail(FeatureDetailSection.ColorStudio)
     add(
