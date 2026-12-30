@@ -319,7 +319,7 @@ private fun rememberSecondaryAnimations(
             // Stays fully drawn until it has landed, then hands over in the same frame as the cutout appears
             tween<Float>(durationMillis = 1, delayMillis = flightMs)
         } else {
-            tween<Float>(durationMillis = animSpeed.durationMs(260), easing = FastOutSlowInEasing)
+            tween<Float>(durationMillis = animSpeed.durationMs(240), easing = if (isSplitMode && !isHiding) MERGE_OUT_EASING else MERGE_IN_EASING)
         },
         label = "secondaryAlpha"
     )
@@ -330,7 +330,7 @@ private fun rememberSecondaryAnimations(
             // No pop: it is the cutout's size on landing and leaves at full size
             snap()
         } else {
-            spring<Float>(dampingRatio = 0.8f, stiffness = animSpeed.stiffness(320f))
+            spring<Float>(dampingRatio = 0.84f, stiffness = animSpeed.stiffness(340f))
         },
         label = "secondaryScale"
     )
@@ -345,7 +345,7 @@ private fun rememberSecondaryAnimations(
         // edge
         tween(durationMillis = flightMs, easing = GLIDE_EASING)
     } else {
-        spring(dampingRatio = 0.85f, stiffness = animSpeed.stiffness(360f))
+        spring(dampingRatio = 0.88f, stiffness = animSpeed.stiffness(350f))
     }
     val secondaryBubbleWidthState = animateDpAsState(
         targetValue = if (secondaryIsPill) miniPillWidth else circleSize,
@@ -366,7 +366,7 @@ private fun rememberSecondaryAnimations(
             tween<Float>(durationMillis = PICKER_SWAP_MS, delayMillis = (flightMs - PICKER_SWAP_MS).coerceAtLeast(0),
                 easing = LinearEasing)
         } else {
-            tween<Float>(durationMillis = animSpeed.durationMs(260), easing = FastOutSlowInEasing)
+            tween<Float>(durationMillis = animSpeed.durationMs(240), easing = if (showTertiaryPill && !isHiding) MERGE_OUT_EASING else MERGE_IN_EASING)
         },
         label = "tertiaryAlpha"
     )
@@ -375,7 +375,7 @@ private fun rememberSecondaryAnimations(
         animationSpec = if (pickerRun || tapSwapRunning) {
             snap<Float>()
         } else {
-            spring<Float>(dampingRatio = 0.8f, stiffness = animSpeed.stiffness(320f))
+            spring<Float>(dampingRatio = 0.84f, stiffness = animSpeed.stiffness(340f))
         },
         label = "tertiaryScale"
     )

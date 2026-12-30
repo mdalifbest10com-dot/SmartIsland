@@ -140,7 +140,7 @@ internal fun EdgeCompanions(
     if (morphActive) lastAtPill[0] = pillEventActive
 
     val fadeSpec = tween<Float>(durationMillis = animSpeed.durationMs(260), easing = FastOutSlowInEasing)
-    val popSpec = spring<Float>(dampingRatio = 0.8f, stiffness = animSpeed.stiffness(320f))
+    val popSpec = spring<Float>(dampingRatio = 0.84f, stiffness = animSpeed.stiffness(340f))
     val secondaryPresence = animateFloatAsState(if (morphActive) 1f else 0f, fadeSpec, label = "edgeSecondaryPresence")
     val secondaryPop = animateFloatAsState(
         if (morphActive) 1f else if (lastAtPill[0]) 0.85f else 0.3f, popSpec, label = "edgeSecondaryPop"
@@ -313,7 +313,7 @@ private fun rememberEdgeMerge(
                 merged -> animSpeed.durationMs(settings.mergeStyleKind().baseDurationMs)
                 else -> animSpeed.durationMs(260)
             },
-            easing = FastOutSlowInEasing
+            easing = if (merged && canMerge) MERGE_IN_EASING else MERGE_OUT_EASING
         ),
         label = "edgeSecondaryMerge"
     )
@@ -411,7 +411,7 @@ private fun rememberEdgeBubbleFlight(
                             stiffness = animSpeed.stiffness(islandSpringStiffness(false)))
                     )
                 }
-                launch { shapeA.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = animSpeed.stiffness(360f))) }
+                launch { shapeA.animateTo(0f, spring(dampingRatio = 0.88f, stiffness = animSpeed.stiffness(350f))) }
             }
         } else if (pillEventActive) {
             // On the pill's spot with no glide (the bubble was not out)

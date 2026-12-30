@@ -249,12 +249,12 @@ fun BluetoothCollapsedRight(
         AnimatedContent(
             targetState = showBattery,
             transitionSpec = {
-                (fadeIn(animationSpec = spring(stiffness = 520f, dampingRatio = 0.72f)) +
-                        scaleIn(initialScale = 0.72f, animationSpec = spring(stiffness = 520f, dampingRatio = 0.72f)))
+                (fadeIn(animationSpec = spring(stiffness = 400f, dampingRatio = 0.84f)) +
+                        scaleIn(initialScale = 0.72f, animationSpec = spring(stiffness = 400f, dampingRatio = 0.84f)))
                     .togetherWith(
-                        fadeOut(animationSpec = spring(stiffness = 520f, dampingRatio = 0.72f)) +
+                        fadeOut(animationSpec = spring(stiffness = 400f, dampingRatio = 0.84f)) +
                                 scaleOut(targetScale = 0.72f, animationSpec =
-                                    spring(stiffness = 520f, dampingRatio = 0.72f))
+                                    spring(stiffness = 400f, dampingRatio = 0.84f))
                     )
             },
             label = "BluetoothCollapsedSwitch"

@@ -156,7 +156,7 @@ internal const val COMPACT_INDICATOR_GAP_DP = 8f
 internal const val SINGLE_CARD_CUTOUT_GAP_DP = 4f
 internal const val HOLD_GESTURE_THRESHOLD_MS = 300L
 internal const val SECONDARY_RETURN_MS = SECONDARY_RETURN_BASE_MS
-internal val MERGE_IN_EASING = CubicBezierEasing(0.55f, 0.05f, 0.35f, 1f)
+internal val MERGE_IN_EASING = CubicBezierEasing(0.42f, 0.0f, 0.18f, 1f)
 /** Secondary bubble's glide into the cutout (model/BubbleIntoCutout.kt). */
 internal val GLIDE_EASING = CubicBezierEasing(
     BubbleIntoCutout.GLIDE_X1,
@@ -164,10 +164,10 @@ internal val GLIDE_EASING = CubicBezierEasing(
     BubbleIntoCutout.GLIDE_X2,
     BubbleIntoCutout.GLIDE_Y2
 )
-internal val MERGE_OUT_EASING = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
+internal val MERGE_OUT_EASING = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
-internal fun islandSpringDamping(isLandscape: Boolean): Float = if (isLandscape) 0.86f else 0.8f
-internal fun islandSpringStiffness(isLandscape: Boolean): Float = if (isLandscape) 280f else 400f
+internal fun islandSpringDamping(isLandscape: Boolean): Float = if (isLandscape) 0.88f else 0.82f
+internal fun islandSpringStiffness(isLandscape: Boolean): Float = if (isLandscape) 270f else 380f
 
 internal fun idleClosePlan(
     speed: AnimationSpeed,

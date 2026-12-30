@@ -372,7 +372,7 @@ internal fun DownloadUploadCollapsedRight(
                 targetState = completed,
                 transitionSpec = {
                     (scaleIn(initialScale = 0.4f, animationSpec =
-                        spring(dampingRatio = 0.55f, stiffness = 500f)) + fadeIn(tween(120)))
+                        spring(dampingRatio = 0.78f, stiffness = 420f)) + fadeIn(tween(140)))
                         .togetherWith(scaleOut(targetScale = 0.4f, animationSpec = tween(120)) + fadeOut(tween(100)))
                 },
                 label = "transferDoneIcon"
