@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.agupta07505.smartisland.ui.glass.Switch
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private data class HyperLabTab(val label: String, val icon: ImageVector)
@@ -407,7 +408,7 @@ private fun GlassAndStyleTab(onChanged: () -> Unit) {
         if (HyperLab.outlineMode == HyperOutlineMode.FORCE_SHOW) {
             LabSliderRow(
                 label = "Border Width",
-                valueText = String.format("%.1f dp", HyperLab.outlineWidthDp),
+                valueText = String.format(Locale.US, "%.1f dp", HyperLab.outlineWidthDp),
                 value = HyperLab.outlineWidthDp,
                 range = 0.6f..3.0f,
                 onValueChange = {
